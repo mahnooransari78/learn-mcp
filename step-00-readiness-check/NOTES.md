@@ -16,7 +16,7 @@ Run by me in PowerShell on my Windows computer, from my fork's folder:
 | Check | Passed? | What I read |
 | --- | --- | --- |
 | 1. Git and GitHub | Not yet. I still have to read the `NOTES.md` diff, commit it, create the tag `step-00-done` and push both in GitHub Desktop. | Nothing yet |
-| 2. The terminal | Yes. The four version commands printed versions. `STOCKROOM_ENV` printed `dev` in the first PowerShell window and nothing in a new one, because each window is its own session. | Nothing needed |
+| 2. The terminal |Yes. I committed `NOTES.md` (commit 9e4cb4d), created the tag `step-00-done` on that commit and pushed both to my fork. The tag shows under Tags on my GitHub fork. | Nothing needed |
 | 3. Reading TypeScript | Yes. `checkStock` with `quantity: 2.5` fails `.int()` validation, so it returns before any request is sent. `await` waits for `fetch`'s promise. A 404 gives `{ ok: false, message: "Stock service answered 404" }`. | Nothing needed |
 | 4. HTTP, JSON and APIs | Yes. `curl.exe` on the GitHub API gave status 200, `application/json` content type and `default_branch` of `main`. A missing repo gives 404. An `Authorization: Bearer` header sends an access token with the request so the server can authenticate me and verify my access. | Nothing needed |
 | 5. SQL basics | Yes. The query returns one row, `Karachi Foods`, 500. `WHERE` removes order 12 before grouping, so Lahore Traders drops out. `customers.id` and `orders.id` are primary keys, and `orders.customer_id` is a foreign key. | Nothing needed |
