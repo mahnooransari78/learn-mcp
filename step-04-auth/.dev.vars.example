@@ -1,0 +1,9 @@
+# Copy this file to .dev.vars for local development. .dev.vars is ignored by git.
+# Never put real values in this example file.
+
+# A long random string. Generate one with:  openssl rand -base64 32
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+
+# The origin of the Worker, with no path and no trailing slash.
+# Local: http://localhost:8787. Deployed: https://learn-mcp-step-04.<your-subdomain>.workers.dev
+BETTER_AUTH_URL=http://localhost:8787

@@ -1,0 +1,31 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-04",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-11-27",
+	// The notes are stored in Workers KV, which every copy of the Worker can read.
+	// In code the namespace is env.NOTES. Step 4 uses its OWN namespace, so its per-user
+	// notes never mix with step 3's.
+	"kv_namespaces": [
+    {
+        "binding": "NOTES",
+        "id": "ec78d6c90f144da4a875073535bed3fe"
+    }
+],
+"d1_databases": [
+    {
+        "binding": "DB",
+        "database_name": "learn-mcp-step-04-auth",
+        "database_id": "d97b5ef4-694e-4cfb-9b9d-842f1dc6ece8",
+        "migrations_dir": "migrations"
+    }
+],
+"vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-04.learn-mcp-step01.workers.dev"
+}
+	// Secrets (never put these here): BETTER_AUTH_SECRET and BETTER_AUTH_URL.
+	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+}
