@@ -1,0 +1,42 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import type { SalesStore, DesignComparison } from "../sales/store";
+import { toolError } from "./errors";
+
+const InputSchema = z.object({
+  comparison: z.enum([
+    'customer_city_consistency',
+    'product_category_consistency',
+    'price_consistency',
+  ]).describe("The normalization comparison to show"),
+});
+
+export function registerCompareDesigns(server: McpServer, store: SalesStore) {
+  server.registerTool(
+    "compare_designs",
+    {
+      title: "Compare database designs",
+      description: "Compare data consistency between flat (staging) and normalized (public) schemas. Use this to demonstrate normalization benefits and understand data quality issues that normalization solves.",
+      inputSchema: InputSchema,
+      outputSchema: z.object({
+        comparison: z.record(z.string(), z.unknown()),
+      }),
+      annotations: {
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+    },
+    async (input) => {
+      try {
+        const result = await store.compareDesigns(input.comparison as DesignComparison);
+        const text = JSON.stringify(result, null, 2);
+        return { content: [{ type: "text" as const, text }], structuredContent: { comparison: result } };
+      } catch (error) {
+        console.error("Design comparison failed:", error);
+        return toolError("Failed to compare designs. Try again in a moment.");
+      }
+    },
+  );
+}

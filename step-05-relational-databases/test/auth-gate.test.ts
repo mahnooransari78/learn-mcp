@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { isAllowedRedirectUri } from "../src/auth/redirects";
+import { isSafeId, parseRole, userPrefix } from "../src/tenant";
+import { ALICE, BOB, COMPANY_A, buildRequest, callTool, directory, listTools, rpc, testApp, textOf, toolResult } from "./helpers";
+
+const TIMEOUT = 30_000;
+
+describe("the front door of /mcp", () => {
+  it("answers 401 with a discovery challenge when there is no token", async () => {
+    const { status, raw } = await rpc(1, "tools/list", {}, undefined, null);
+    expect(status, raw).toBe(401);
+  }, TIMEOUT);
+
+  it("refuses a token that is not tied to a company", async () => {
+    // A valid user, but the token carries no org_id claim.
+    const send = testApp();
+    const request = buildRequest(1, "tools/list", {}, undefined, { user: ALICE.user, org: "" });
+    request.headers.delete("x-test-org");
+    const response = await send(request);
+    expect(response.status).toBe(403);
+    expect(await response.text()).toContain("company");
+  }, TIMEOUT);
+
+  it("refuses a user who is not a member of the company in the token", async () => {
+    const outsider = { user: "user_outsider", org: COMPANY_A };
+    const { status, raw } = await listTools(2, outsider);
+    expect(status, raw).toBe(403);
+  }, TIMEOUT);
+
+  it("refuses an id that could reach into another user's keys", async () => {
+    const sneaky = { user: "user_bob:note", org: COMPANY_A };
+    const { status, raw } = await listTools(3, sneaky);
+    expect(status, raw).toBe(401);
+  }, TIMEOUT);
+});
+
+describe("membership and role are re-checked on every request", () => {
+  it("cuts off a removed member on their very next call", async () => {
+    const dana = { user: "user_dana", org: COMPANY_A };
+    directory.add(COMPANY_A, dana.user, "member");
+
+    const before = await callTool(10, "list_notes", {}, dana);
+    expect(toolResult(before.body)?.isError, before.raw).not.toBe(true);
+
+    directory.remove(COMPANY_A, dana.user);
+
+    const after = await callTool(11, "list_notes", {}, dana);
+    expect(after.status, after.raw).toBe(403);
+  }, TIMEOUT);
+
+  it("takes a demotion into account on the next call", async () => {
+    const erin = { user: "user_erin", org: COMPANY_A };
+    directory.add(COMPANY_A, erin.user, "admin");
+    const asAdmin = await callTool(12, "list_company_members", {}, erin);
+    expect(toolResult(asAdmin.body)?.isError, asAdmin.raw).not.toBe(true);
+
+    directory.add(COMPANY_A, erin.user, "member"); // demoted
+    const asMember = await callTool(13, "list_company_members", {}, erin);
+    expect(toolResult(asMember.body)?.isError, asMember.raw).toBe(true);
+    expect(textOf(toolResult(asMember.body))).toContain("403");
+  }, TIMEOUT);
+});
+
+describe("roles", () => {
+  it("lets an admin list the company's members, and only that company's", async () => {
+    const { raw, body } = await callTool(20, "list_company_members", {}, ALICE);
+    const result = toolResult(body);
+    expect(result?.isError, raw).not.toBe(true);
+    const members = (result?.structuredContent as { members: { email: string }[] }).members;
+    const emails = members.map((m) => m.email);
+    expect(emails).toContain("alice@example.com");
+    expect(emails).toContain("bob@example.com");
+    expect(emails).not.toContain("carol@example.com"); // she belongs to the other company
+  }, TIMEOUT);
+
+  it("gives a plain member a 403-style error, not the list", async () => {
+    const { raw, body } = await callTool(21, "list_company_members", {}, BOB);
+    const result = toolResult(body);
+    expect(result?.isError, raw).toBe(true);
+    expect(textOf(result)).toContain("403");
+    expect(textOf(result)).not.toContain("alice@example.com");
+  }, TIMEOUT);
+
+  it("takes no input, so there is no way to ask about another company", async () => {
+    const { body } = await listTools(22);
+    const tools = (body?.result as { tools: { name: string; inputSchema?: { properties?: object } }[] }).tools;
+    const tool = tools.find((t) => t.name === "list_company_members");
+    expect(Object.keys(tool?.inputSchema?.properties ?? {})).toEqual([]);
+  }, TIMEOUT);
+});
+
+describe("small pure helpers", () => {
+  it("accepts only ids that are safe to put in a key", () => {
+    expect(isSafeId("user_abc-123")).toBe(true);
+    expect(isSafeId("a:b")).toBe(false);
+    expect(isSafeId("")).toBe(false);
+    expect(isSafeId("x".repeat(65))).toBe(false);
+    expect(isSafeId(42)).toBe(false);
+  });
+
+  it("starts every key with the company, then the user", () => {
+    expect(userPrefix({ orgId: "o1", userId: "u1" })).toBe("org:o1:user:u1:");
+  });
+
+  it("maps Better Auth roles to member or admin, and gives unknown roles no access", () => {
+    expect(parseRole("admin")).toBe("admin");
+    expect(parseRole("owner")).toBe("admin");
+    expect(parseRole("member")).toBe("member");
+    expect(parseRole("member,admin")).toBe("admin");
+    expect(parseRole("superuser")).toBeNull();
+  });
+
+  it("allows only Claude's and ChatGPT's callbacks for a registered client", () => {
+    for (const ok of [
+      "https://claude.ai/api/mcp/auth_callback",
+      "https://claude.com/api/mcp/auth_callback",
+      "https://chatgpt.com/connector_platform_oauth_redirect",
+      "https://chatgpt.com/connector/oauth/abc_123-XYZ",
+    ]) {
+      expect(isAllowedRedirectUri(ok, false), ok).toBe(true);
+    }
+    for (const bad of [
+      "https://evil.example/callback",
+      "https://claude.ai.evil.example/api/mcp/auth_callback",
+      "https://claude.ai/api/mcp/auth_callback/extra",
+      "https://chatgpt.com/connector/oauth/",
+      "https://chatgpt.com/connector/oauth/a/b",
+      "http://claude.ai/api/mcp/auth_callback",
+    ]) {
+      expect(isAllowedRedirectUri(bad, false), bad).toBe(false);
+    }
+  });
+
+  it("allows a loopback callback only when the Worker itself runs on localhost", () => {
+    expect(isAllowedRedirectUri("http://localhost:6274/oauth/callback", true)).toBe(true);
+    expect(isAllowedRedirectUri("http://localhost:6274/oauth/callback", false)).toBe(false);
+    expect(isAllowedRedirectUri("http://evil.example:6274/oauth/callback", true)).toBe(false);
+  });
+});

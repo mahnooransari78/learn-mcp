@@ -1,0 +1,22 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-05",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-11-27",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-04-auth",
+			"database_id": "d97b5ef4-694e-4cfb-9b9d-842f1dc6ece8",
+			"migrations_dir": "migrations"
+		}
+	],
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-05.learn-mcp-step01.workers.dev"
+	}
+	// Secrets (never put these here): BETTER_AUTH_SECRET, BETTER_AUTH_URL, and DATABASE_URL.
+	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+}
