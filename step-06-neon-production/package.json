@@ -1,0 +1,42 @@
+{
+  "name": "learn-mcp-step-06",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Step 06: Neon Production (Hyperdrive, RLS, paginated and transactional tools)",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "node scripts/dev-with-hyperdrive.mjs",
+    "deploy": "wrangler deploy",
+    "typecheck": "wrangler types && tsc && tsc -p test/tsconfig.json",
+    "test": "tsx --env-file=.dev.vars --test --test-concurrency=1 test/tenant-isolation.test.ts test/rls-matrix.test.ts",
+    "migrate": "tsx --env-file=.dev.vars src/db/migrate.ts",
+    "db:connector": "tsx --env-file=.dev.vars scripts/setup-connector-role.ts",
+    "seed": "tsx --env-file=.dev.vars scripts/seed-user-company.ts",
+    "auth:generate": "npx auth generate --config src/auth.cli.ts --output migrations/0001_better_auth.sql",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+  },
+  "dependencies": {
+    "@better-auth/mcp": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "@neondatabase/serverless": "^0.9.5",
+    "agents": "0.34.1",
+    "better-auth": "1.7.29",
+    "pg": "^8.23.1",
+    "ws": "^8.18.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.0",
+    "@types/node": "24.19.4",
+    "@types/pg": "^8.23.1",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12",
+    "wrangler": "4.168.0"
+  }
+}

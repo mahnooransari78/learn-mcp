@@ -1,0 +1,35 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-06",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-11-27",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-04-auth",
+			"database_id": "d97b5ef4-694e-4cfb-9b9d-842f1dc6ece8",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Production database access goes through Hyperdrive, using the least-privilege
+	// app_connector role on the step-06 branch. Query caching is disabled on the config
+	// itself: its cache key does not include set_config('app.tenant_id', ...), so a cached
+	// read could otherwise return one company's rows to another (book lesson 19.9).
+	// The ID is public; the connection string is stored by Cloudflare, not in this file.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "21f49c3e087540ceb908e64a2d384b01"
+		}
+	],
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-06.learn-mcp-step01.workers.dev"
+	}
+	// Secrets (never put these here): BETTER_AUTH_SECRET and DATABASE_URL.
+	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
+	// points it at APP_DATABASE_URL (the step-06-dev connector) from .dev.vars.
+}
