@@ -1,0 +1,91 @@
+﻿import type { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import { inviteMember, removeMember } from "../auth/admin";
+import type { AuthLike } from "../auth/types";
+import type { Identity } from "../tenant";
+import { toolError } from "./errors";
+
+const emailSchema = z.string().trim().email().max(320);
+
+export function registerInviteMember(server: McpServer, identity: Identity, auth: AuthLike): void {
+  server.registerTool(
+    "invite_member",
+    {
+      title: "Invite a member",
+      description:
+        "Admin-only. Creates a pending invitation for a person to join the current company (the company this connection was made for). " +
+        "Takes an email and role (member or admin). No company id is accepted. Members get a 403 error.",
+      inputSchema: z.object({
+        email: emailSchema.describe("Email address of the person to invite."),
+        role: z.enum(["member", "admin"]).default("member").describe("Role to grant when they accept (member or admin)."),
+      }),
+      outputSchema: z.object({
+        invitation_id: z.string(),
+        email: z.string(),
+        role: z.enum(["member", "admin"]),
+        status: z.string(),
+        org_id: z.string(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ email, role }) => {
+      if (identity.role !== "admin") {
+        return toolError("403: only company admins can invite members to this company.");
+      }
+      try {
+        const result = await inviteMember(auth, identity.orgId, identity.userId, email, role);
+        const text = `Invited ${result.email} to ${identity.orgId} as ${result.role} (invitation ${result.invitationId}, status ${result.status}).`;
+        return {
+          content: [{ type: "text" as const, text }],
+          structuredContent: { invitation_id: result.invitationId, email: result.email, role: result.role, status: result.status, org_id: identity.orgId },
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (message === "ALREADY_MEMBER") return toolError("That person is already a member of this company.");
+        console.error("invite_member failed:", error);
+        return toolError("Failed to create the invitation. Try again in a moment.");
+      }
+    },
+  );
+}
+
+export function registerRemoveMember(server: McpServer, identity: Identity, auth: AuthLike): void {
+  server.registerTool(
+    "remove_member",
+    {
+      title: "Remove a member",
+      description:
+        "Admin-only. Removes a person from the current company by email. The company comes from this connection (no company id is accepted). " +
+        "A removed member loses access on their next call because membership is re-checked on every request. Members get a 403 error.",
+      inputSchema: z.object({
+        email: emailSchema.describe("Email address of the member to remove from this company."),
+      }),
+      outputSchema: z.object({
+        removed_user_id: z.string(),
+        email: z.string(),
+        org_id: z.string(),
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ email }) => {
+      if (identity.role !== "admin") {
+        return toolError("403: only company admins can remove members from this company.");
+      }
+      try {
+        const result = await removeMember(auth, identity.orgId, email, identity.userId);
+        const text = `Removed ${result.email} (${result.removedUserId}) from ${identity.orgId}. They will lose access on their next call.`;
+        return {
+          content: [{ type: "text" as const, text }],
+          structuredContent: { removed_user_id: result.removedUserId, email: result.email, org_id: identity.orgId },
+        };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (message === "MEMBER_NOT_FOUND") return toolError("No member with that email was found in this company.");
+        if (message === "CANNOT_REMOVE_SELF") return toolError("You cannot remove yourself from the company.");
+        if (message === "LAST_ADMIN") return toolError("You cannot remove the last admin of the company.");
+        console.error("remove_member failed:", error);
+        return toolError("Failed to remove the member. Try again in a moment.");
+      }
+    },
+  );
+}

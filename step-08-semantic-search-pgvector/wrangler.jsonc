@@ -1,0 +1,54 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-08",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-06",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-08-auth",
+			"database_id": "4f23760b-6c79-48af-b16a-cbbb4c699b63",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Per-company settings cache. Keys are tenant-scoped (org:<orgId>:settings) and cleared on update.
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_CACHE",
+			"id": "9fe9d99df34c41a3b676c09327ae4413"
+		}
+	],
+	// Production database access goes through Hyperdrive, using the least-privilege
+	// app_connector role. Shared tier uses HYPERDRIVE; an enterprise tenant uses its own
+	// Hyperdrive config (HYPERDRIVE_ENTERPRISE) pointing at its dedicated Neon database.
+	// Query caching is disabled on the configs: the cache key would not include the per-
+	// transaction tenant setting (book lesson 19.9).
+	// IDs are public; connection strings are stored by Cloudflare, not in this file.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "726403076405449399f09a37356743e7"
+		},
+		{
+			"binding": "HYPERDRIVE_ENTERPRISE",
+			"id": "22936ab24c5d4391a1ed961093b8b174"
+		}
+	],
+	// Workers AI binding for generating embeddings with bge-m3.
+	// The model (@cf/baai/bge-m3) produces 1,024-dimensional vectors from text.
+	// Free allowance: ~9 million tokens/day (10,000 neurons daily).
+	"ai": {
+		"binding": "AI"
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-08.learn-mcp-step01.workers.dev"
+	}
+	// Secrets (never put these here): BETTER_AUTH_SECRET and DATABASE_URL.
+	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
+	// points HYPERDRIVE at APP_DATABASE_URL and HYPERDRIVE_ENTERPRISE at
+	// ENTERPRISE_APP_DATABASE_URL (the step-07 connector roles) from .dev.vars.
+}

@@ -1,0 +1,54 @@
+{
+    "name": "learn-mcp-step-08",
+    "version": "0.1.0",
+    "private": true,
+    "description": "Step 08: Semantic Search with pgvector",
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "scripts": {
+        "dev": "node scripts/dev-with-hyperdrive.mjs",
+        "deploy": "wrangler deploy",
+        "typecheck": "wrangler types && tsc && tsc -p test/tsconfig.json",
+        "test": "tsx --env-file=.dev.vars --test --test-concurrency=1 test/tenant-isolation.test.ts test/rls-matrix.test.ts test/search-isolation.test.ts tests/tenancy/cross-tenant.test.ts tests/tenancy/invariants.test.ts && npm run eval:retrieval",
+        "migrate": "tsx --env-file=.dev.vars src/db/migrate.ts",
+        "db:connector": "tsx --env-file=.dev.vars scripts/setup-connector-role.ts",
+        "seed": "tsx --env-file=.dev.vars scripts/seed-user-company.ts",
+        "embed": "tsx --env-file=.dev.vars scripts/embed-policies.ts",
+        "embed:products": "tsx --env-file=.dev.vars scripts/embed-products.ts",
+        "eval:retrieval": "tsx --env-file=.dev.vars scripts/eval-retrieval.ts",
+        "debug:similarity": "tsx --env-file=.dev.vars scripts/debug-similarity.ts",
+        "check:db": "tsx --env-file=.dev.vars scripts/check-db.ts",
+        "check:rls": "tsx --env-file=.dev.vars scripts/check-rls.ts",
+        "check:owner": "tsx --env-file=.dev.vars scripts/check-owner.ts",
+        "check:embeddings": "tsx --env-file=.dev.vars scripts/check-embeddings.ts",
+        "check:rls-status": "tsx --env-file=.dev.vars scripts/check-rls-status.ts",
+        "test:offtopic": "tsx --env-file=.dev.vars scripts/test-offtopic.ts",
+        "compare:hybrid": "tsx --env-file=.dev.vars scripts/compare-hybrid-search.ts",
+        "auth:generate": "npx auth generate --config src/auth.cli.ts --output migrations/0001_better_auth.sql",
+        "db:migrate:local": "wrangler d1 migrations apply DB --local",
+        "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
+    },
+    "dependencies": {
+        "@better-auth/mcp": "1.7.29",
+        "@better-auth/sso": "1.7.29",
+        "@modelcontextprotocol/server": "2.4.0",
+        "@neondatabase/serverless": "^0.9.5",
+        "agents": "0.34.1",
+        "better-auth": "1.7.29",
+        "pg": "^8.23.1",
+        "ws": "^8.18.0",
+        "zod": "4.6.7"
+    },
+    "devDependencies": {
+        "@cloudflare/vitest-plugin": "1.10.0",
+        "@types/node": "24.19.4",
+        "@types/pg": "^8.23.1",
+        "@types/ws": "^8.5.13",
+        "tsx": "^4.23.15",
+        "typescript": "7.0.2",
+        "vitest": "4.1.12",
+        "wrangler": "4.168.0"
+    }
+}
