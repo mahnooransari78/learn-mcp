@@ -1,0 +1,14 @@
+{
+  "orders-table": {
+    "title": "Orders table",
+    "description": "Your company's orders, newest first: date, reference, customer, line count and total, with a Load more button for the next page."
+  },
+  "sales-chart": {
+    "title": "Sales chart",
+    "description": "Your company's sales totals grouped by month, product or customer, drawn as a bar chart."
+  },
+  "order-form": {
+    "title": "New order form",
+    "description": "A form for entering a new sales order: pick a customer, add products and quantities, then save. Saving calls create_order."
+  }
+}

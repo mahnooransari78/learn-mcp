@@ -1,0 +1,831 @@
+import type { Client } from 'pg';
+import { forTenant, type TenantContext } from '../db/tenant';
+import { decodeOrderCursor, encodeOrderCursor } from './cursor';
+
+export type BusinessQuestion =
+  | 'monthly_revenue'
+  | 'top_products'
+  | 'best_customers'
+  | 'category_breakdown'
+  | 'recent_orders'
+  | 'customer_purchase_history'
+  | 'avg_order_value'
+  | 'product_sales_count'
+  | 'orders_by_month'
+  | 'customer_count';
+
+export type DesignComparison =
+  | 'customer_city_consistency'
+  | 'product_category_consistency'
+  | 'price_consistency';
+
+export interface QueryParams {
+  start_date?: string;
+  end_date?: string;
+  limit?: number;
+}
+
+export interface OrderFilters {
+  start_date?: string;
+  end_date?: string;
+  customer_id?: string;
+  product_id?: string;
+}
+
+export interface ListOrdersParams extends OrderFilters {
+  cursor?: string;
+  limit?: number;
+}
+
+export type OrderSummaryRow = {
+  order_id: string;
+  order_date: string;
+  source_ref: string;
+  customer_id: string;
+  customer_name: string;
+  line_count: number;
+  total: string;
+};
+
+export type OrderPage = {
+  orders: OrderSummaryRow[];
+  next_cursor: string | null;
+  has_more: boolean;
+};
+
+export type SummaryGroupBy = 'month' | 'product' | 'customer';
+
+export type MonthlyRevenueRow = {
+  month: string;
+  order_count: number;
+  revenue: string;
+};
+
+export type ProductRevenueRow = {
+  product_id: string;
+  name: string;
+  order_count: number;
+  total_quantity: number;
+  total_revenue: string;
+};
+
+export type CustomerRevenueRow = {
+  customer_id: string;
+  name: string;
+  email: string;
+  order_count: number;
+  total_spent: string;
+};
+
+export type SalesSummary =
+  | { by: 'month'; rows: MonthlyRevenueRow[] }
+  | { by: 'product'; rows: ProductRevenueRow[] }
+  | { by: 'customer'; rows: CustomerRevenueRow[] };
+
+export interface NewOrderItem {
+  product_id: string;
+  quantity: number;
+}
+
+export interface CreateOrderParams {
+  customer_id: string;
+  order_date: string;
+  source_ref: string;
+  items: NewOrderItem[];
+}
+
+export type CreatedOrderItem = {
+  line_number: number;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+};
+
+export type CreatedOrder = {
+  order_id: string;
+  order_date: string;
+  source_ref: string;
+  customer_id: string;
+  customer_name: string;
+  items: CreatedOrderItem[];
+  total: string;
+};
+
+export type OrderFormCustomer = {
+  customer_id: string;
+  name: string;
+  email: string;
+  city: string;
+};
+
+export type OrderFormProduct = {
+  product_id: string;
+  name: string;
+  current_price: string;
+};
+
+// What the new-order form needs to render: the choices, and today's date from the
+// database so the form and the server agree on the day.
+export type OrderFormOptions = {
+  customers: OrderFormCustomer[];
+  products: OrderFormProduct[];
+  today: string;
+};
+
+type CreatedOrderRow = {
+  order_id: string;
+  order_date: string;
+  source_ref: string;
+  customer_id: string;
+  customer_name: string;
+  line_number: number;
+  product_id: string;
+  product_name: string;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+  order_total: string;
+};
+
+// The order was rejected by a check we can explain to the caller: a missing customer or
+// product, a duplicate reference, or a uniqueness race. The tool turns this into a
+// recoverable error instead of a generic failure, so the model can fix the arguments.
+//
+// The messages deliberately do not say whether an id exists in another company. A missing
+// id and another company's id get exactly the same reply (book lesson 19.10).
+export class OrderValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OrderValidationError';
+  }
+}
+
+export class SalesStore {
+  private readonly ctx: TenantContext;
+
+  constructor(databaseUrl: string, orgId: string) {
+    this.ctx = { connectionString: databaseUrl, orgId };
+  }
+
+  // Every database call in this class goes through here. The company comes from the
+  // verified token (the constructor argument), never from a tool argument.
+  private forTenant<T>(fn: (client: Client) => Promise<T>): Promise<T> {
+    return forTenant(this.ctx, fn);
+  }
+
+  private get orgId(): string {
+    return this.ctx.orgId;
+  }
+
+  async answerBusinessQuestion(question: BusinessQuestion, params: QueryParams = {}) {
+    const limit = Math.min(params.limit || 10, 1000); // Hard cap at 1000
+
+    return this.forTenant(async (client) => {
+      switch (question) {
+        // These three share their queries with get_sales_summary, so the tool and the
+        // summary report can never drift apart.
+        case 'monthly_revenue':
+          return this.monthlyRevenue(client, params, limit);
+
+        case 'top_products':
+          return this.topProducts(client, params, limit);
+
+        case 'best_customers':
+          return this.bestCustomers(client, params, limit);
+
+        case 'category_breakdown': {
+          const { rows } = await client.query(
+            `SELECT
+               cat.name as category,
+               COUNT(DISTINCT oi.order_id) as order_count,
+               SUM(oi.quantity) as items_sold,
+               SUM(oi.line_total) as revenue
+             FROM public.order_items oi
+             JOIN public.products p ON oi.org_id = p.org_id AND oi.product_id = p.product_id
+             JOIN public.categories cat ON p.org_id = cat.org_id AND p.category_id = cat.category_id
+             WHERE oi.org_id = $1
+             GROUP BY cat.category_id, cat.name
+             ORDER BY revenue DESC
+             LIMIT $2`,
+            [this.orgId, limit],
+          );
+          return rows;
+        }
+
+        case 'recent_orders': {
+          const { rows } = await client.query(
+            `SELECT
+               o.order_date,
+               o.source_ref,
+               c.name as customer_name,
+               COUNT(*) as line_count,
+               SUM(oi.line_total) as total
+             FROM public.orders o
+             JOIN public.customers c ON o.org_id = c.org_id AND o.customer_id = c.customer_id
+             JOIN public.order_items oi ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+             WHERE o.org_id = $1
+             GROUP BY o.order_id, o.order_date, o.source_ref, c.name
+             ORDER BY o.order_date DESC
+             LIMIT $2`,
+            [this.orgId, limit],
+          );
+          return rows;
+        }
+
+        case 'customer_purchase_history': {
+          const { rows } = await client.query(
+            `SELECT
+               c.name,
+               c.email,
+               o.order_date,
+               o.source_ref,
+               SUM(oi.line_total) as order_total
+             FROM public.customers c
+             JOIN public.orders o ON c.org_id = o.org_id AND c.customer_id = o.customer_id
+             JOIN public.order_items oi ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+             WHERE c.org_id = $1
+             GROUP BY c.customer_id, c.name, c.email, o.order_id, o.order_date, o.source_ref
+             ORDER BY o.order_date DESC
+             LIMIT $2`,
+            [this.orgId, limit],
+          );
+          return rows;
+        }
+
+        case 'avg_order_value': {
+          const { rows } = await client.query(
+            `SELECT
+               COUNT(DISTINCT o.order_id) as order_count,
+               SUM(oi.line_total) as total_revenue,
+               AVG(order_totals.order_total) as avg_order_value
+             FROM public.orders o
+             JOIN public.order_items oi ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+             JOIN (
+               SELECT org_id, order_id, SUM(line_total) as order_total
+               FROM public.order_items
+               WHERE org_id = $1
+               GROUP BY org_id, order_id
+             ) order_totals ON o.org_id = order_totals.org_id AND o.order_id = order_totals.order_id
+             WHERE o.org_id = $1`,
+            [this.orgId],
+          );
+          return rows;
+        }
+
+        case 'product_sales_count': {
+          const { rows } = await client.query(
+            `SELECT
+               p.name,
+               cat.name as category,
+               COUNT(DISTINCT oi.order_id) as times_ordered,
+               SUM(oi.quantity) as total_quantity
+             FROM public.products p
+             JOIN public.categories cat ON p.org_id = cat.org_id AND p.category_id = cat.category_id
+             LEFT JOIN public.order_items oi ON p.org_id = oi.org_id AND p.product_id = oi.product_id
+             WHERE p.org_id = $1
+             GROUP BY p.product_id, p.name, cat.name
+             ORDER BY times_ordered DESC
+             LIMIT $2`,
+            [this.orgId, limit],
+          );
+          return rows;
+        }
+
+        case 'orders_by_month': {
+          const { rows } = await client.query(
+            `SELECT
+               TO_CHAR(order_date, 'YYYY-MM') as month,
+               COUNT(*) as order_count
+             FROM public.orders
+             WHERE org_id = $1
+             GROUP BY TO_CHAR(order_date, 'YYYY-MM')
+             ORDER BY month DESC
+             LIMIT $2`,
+            [this.orgId, limit],
+          );
+          return rows;
+        }
+
+        case 'customer_count': {
+          const { rows } = await client.query(
+            `SELECT COUNT(*) as customer_count
+             FROM public.customers
+             WHERE org_id = $1`,
+            [this.orgId],
+          );
+          return rows;
+        }
+
+        default:
+          throw new Error(`Unknown question: ${question}`);
+      }
+    });
+  }
+
+  // One summary row per order, newest first. Cursors are keyset-based: the next call
+  // starts strictly after the last (order_date, order_id), so it cannot skip or repeat
+  // a row. Fetching limit + 1 tells us whether another page exists without a COUNT.
+  async listOrders(params: ListOrdersParams = {}): Promise<OrderPage> {
+    const limit = Math.min(Math.max(params.limit ?? 20, 1), 100);
+
+    return this.forTenant(async (client) => {
+      const values: unknown[] = [this.orgId];
+      const conditions: string[] = [];
+
+      if (params.start_date) {
+        values.push(params.start_date);
+        conditions.push(`o.order_date >= $${values.length}::date`);
+      }
+      if (params.end_date) {
+        values.push(params.end_date);
+        conditions.push(`o.order_date <= $${values.length}::date`);
+      }
+      if (params.customer_id) {
+        values.push(params.customer_id);
+        conditions.push(`o.customer_id = $${values.length}::uuid`);
+      }
+      if (params.product_id) {
+        values.push(params.product_id);
+        conditions.push(
+          `EXISTS (
+             SELECT 1 FROM public.order_items f
+             WHERE f.org_id = o.org_id AND f.order_id = o.order_id
+               AND f.product_id = $${values.length}::uuid
+           )`,
+        );
+      }
+      if (params.cursor) {
+        const cursor = decodeOrderCursor(params.cursor);
+        values.push(cursor.order_date);
+        const dateParam = `$${values.length}::date`;
+        values.push(cursor.order_id);
+        const idParam = `$${values.length}::uuid`;
+        conditions.push(`(o.order_date, o.order_id) < (${dateParam}, ${idParam})`);
+      }
+      values.push(limit + 1);
+
+      const filters = conditions.length > 0 ? ` AND ${conditions.join(' AND ')}` : '';
+      const { rows } = await client.query(
+        `SELECT
+           o.order_id::text AS order_id,
+           o.order_date::text AS order_date,
+           o.source_ref,
+           o.customer_id::text AS customer_id,
+           c.name AS customer_name,
+           COUNT(oi.line_number)::int AS line_count,
+           COALESCE(SUM(oi.line_total), 0)::text AS total
+         FROM public.orders o
+         JOIN public.customers c ON c.org_id = o.org_id AND c.customer_id = o.customer_id
+         LEFT JOIN public.order_items oi ON oi.org_id = o.org_id AND oi.order_id = o.order_id
+         WHERE o.org_id = $1${filters}
+         GROUP BY o.order_id, o.order_date, o.source_ref, o.customer_id, c.name
+         ORDER BY o.order_date DESC, o.order_id DESC
+         LIMIT $${values.length}::int`,
+        values,
+      );
+      const typedRows = rows as OrderSummaryRow[];
+
+      const has_more = typedRows.length > limit;
+      const orders = has_more ? typedRows.slice(0, limit) : typedRows;
+      const last = orders[orders.length - 1];
+
+      return {
+        orders,
+        next_cursor:
+          has_more && last
+            ? encodeOrderCursor({ order_date: last.order_date, order_id: last.order_id })
+            : null,
+        has_more,
+      };
+    });
+  }
+
+  // Totals by month, product or customer. It reuses the same three queries as
+  // answer_business_question, adding the ids callers need to filter list_orders.
+  async getSalesSummary(by: SummaryGroupBy, params: QueryParams = {}): Promise<SalesSummary> {
+    const limit = Math.min(Math.max(params.limit ?? 12, 1), 50);
+
+    return this.forTenant(async (client) => {
+      switch (by) {
+        case 'month':
+          return { by, rows: await this.monthlyRevenue(client, params, limit) };
+        case 'product':
+          return { by, rows: await this.topProducts(client, params, limit) };
+        case 'customer':
+          return { by, rows: await this.bestCustomers(client, params, limit) };
+        default:
+          throw new Error(`Unknown summary grouping: ${by}`);
+      }
+    });
+  }
+
+  // Options for the new-order form widget: the company's customers and products, plus
+  // today's date. Both lists are capped so a large catalog cannot bloat the widget
+  // payload (or the model's context when the tool result reaches it).
+  async getOrderFormOptions(): Promise<OrderFormOptions> {
+    const limit = 50;
+
+    return this.forTenant(async (client) => {
+      const customers = await client.query(
+        `SELECT
+           customer_id::text AS customer_id,
+           name,
+           email,
+           city
+         FROM public.customers
+         WHERE org_id = $1
+         ORDER BY name, customer_id
+         LIMIT $2::int`,
+        [this.orgId, limit],
+      );
+
+      const products = await client.query(
+        `SELECT
+           product_id::text AS product_id,
+           name,
+           current_price::text AS current_price
+         FROM public.products
+         WHERE org_id = $1
+         ORDER BY name, product_id
+         LIMIT $2::int`,
+        [this.orgId, limit],
+      );
+
+      const today = await client.query(`SELECT CURRENT_DATE::text AS today`);
+      const todayRow = today.rows[0] as { today: string } | undefined;
+      if (!todayRow) {
+        throw new Error('CURRENT_DATE returned no row');
+      }
+
+      return {
+        customers: customers.rows as OrderFormCustomer[],
+        products: products.rows as OrderFormProduct[],
+        today: todayRow.today,
+      };
+    });
+  }
+
+  // Adds the optional date range to a query. Values are always bound parameters. $1 is
+  // always the company, so these filters start at $2.
+  private dateFilters(alias: string, params: QueryParams, values: unknown[]): string {
+    const conditions: string[] = [];
+    if (params.start_date) {
+      values.push(params.start_date);
+      conditions.push(`${alias}.order_date >= $${values.length}::date`);
+    }
+    if (params.end_date) {
+      values.push(params.end_date);
+      conditions.push(`${alias}.order_date <= $${values.length}::date`);
+    }
+    return conditions.length > 0 ? ` AND ${conditions.join(' AND ')}` : '';
+  }
+
+  private async monthlyRevenue(
+    client: Client,
+    params: QueryParams,
+    limit: number,
+  ): Promise<MonthlyRevenueRow[]> {
+    const values: unknown[] = [this.orgId];
+    const filters = this.dateFilters('o', params, values);
+    values.push(limit);
+
+    const { rows } = await client.query(
+      `SELECT
+         TO_CHAR(o.order_date, 'YYYY-MM') AS month,
+         COUNT(DISTINCT o.order_id)::int AS order_count,
+         SUM(oi.line_total)::text AS revenue
+       FROM public.orders o
+       JOIN public.order_items oi ON oi.org_id = o.org_id AND oi.order_id = o.order_id
+       WHERE o.org_id = $1${filters}
+       GROUP BY 1
+       ORDER BY 1 DESC
+       LIMIT $${values.length}::int`,
+      values,
+    );
+    return rows as MonthlyRevenueRow[];
+  }
+
+  private async topProducts(
+    client: Client,
+    params: QueryParams,
+    limit: number,
+  ): Promise<ProductRevenueRow[]> {
+    const values: unknown[] = [this.orgId];
+    const filters = this.dateFilters('o', params, values);
+    values.push(limit);
+
+    const { rows } = await client.query(
+      `SELECT
+         p.product_id::text AS product_id,
+         p.name,
+         COUNT(DISTINCT oi.order_id)::int AS order_count,
+         SUM(oi.quantity)::int AS total_quantity,
+         SUM(oi.line_total)::text AS total_revenue
+       FROM public.order_items oi
+       JOIN public.products p ON oi.org_id = p.org_id AND oi.product_id = p.product_id
+       JOIN public.orders o ON oi.org_id = o.org_id AND oi.order_id = o.order_id
+       WHERE oi.org_id = $1${filters}
+       GROUP BY p.product_id, p.name
+       ORDER BY SUM(oi.line_total) DESC, p.name ASC
+       LIMIT $${values.length}::int`,
+      values,
+    );
+    return rows as ProductRevenueRow[];
+  }
+
+  private async bestCustomers(
+    client: Client,
+    params: QueryParams,
+    limit: number,
+  ): Promise<CustomerRevenueRow[]> {
+    const values: unknown[] = [this.orgId];
+    const filters = this.dateFilters('o', params, values);
+    values.push(limit);
+
+    const { rows } = await client.query(
+      `SELECT
+         c.customer_id::text AS customer_id,
+         c.name,
+         c.email,
+         COUNT(DISTINCT o.order_id)::int AS order_count,
+         SUM(oi.line_total)::text AS total_spent
+       FROM public.customers c
+       JOIN public.orders o ON c.org_id = o.org_id AND c.customer_id = o.customer_id
+       JOIN public.order_items oi ON o.org_id = oi.org_id AND o.order_id = oi.order_id
+       WHERE c.org_id = $1${filters}
+       GROUP BY c.customer_id, c.name, c.email
+       ORDER BY SUM(oi.line_total) DESC, c.name ASC
+       LIMIT $${values.length}::int`,
+      values,
+    );
+    return rows as CustomerRevenueRow[];
+  }
+
+  // Creates an order and its lines in one transaction. unit_price is copied from the
+  // product's current_price at insert time, so a later catalog price change never rewrites
+  // what the customer was charged (step 5's "a copy on purpose").
+  async createOrder(params: CreateOrderParams): Promise<CreatedOrder> {
+    const sourceRef = params.source_ref.trim();
+    // The tool schema also rejects duplicates; repeating it here keeps the store safe for
+    // any other caller, since the table's primary key would happily allow two lines.
+    if (new Set(params.items.map((item) => item.product_id)).size !== params.items.length) {
+      throw new OrderValidationError(
+        'Each product may appear only once in an order. Combine duplicate lines into one quantity.',
+      );
+    }
+    const items = params.items.map((item, index) => ({
+      line_number: index + 1,
+      product_id: item.product_id,
+      quantity: item.quantity,
+    }));
+    const itemsJson = JSON.stringify(items);
+
+    return this.forTenant(async (client) => {
+      // Check the business rules first, so the caller gets a specific, fixable message.
+      // The inserts below still enforce them through foreign keys and constraints, which
+      // covers a row changing between this check and the insert.
+      const validationResult = await client.query(
+        `SELECT
+           EXISTS (
+             SELECT 1 FROM public.customers c
+             WHERE c.org_id = $1 AND c.customer_id = $2::uuid
+           ) AS customer_exists,
+           COALESCE(
+             (
+               SELECT array_agg(x.product_id::text ORDER BY x.line_number)
+               FROM jsonb_to_recordset($3::jsonb) AS x(line_number int, product_id uuid, quantity int)
+               WHERE NOT EXISTS (
+                 SELECT 1 FROM public.products p
+                 WHERE p.org_id = $1 AND p.product_id = x.product_id
+               )
+             ),
+             ARRAY[]::text[]
+           ) AS missing_products,
+           EXISTS (
+             SELECT 1 FROM public.orders o
+             WHERE o.org_id = $1 AND o.source_ref = $4
+           ) AS source_ref_taken`,
+        [this.orgId, params.customer_id, itemsJson, sourceRef],
+      );
+
+      const validation = validationResult.rows[0] as
+        | {
+            customer_exists: boolean;
+            missing_products: string[];
+            source_ref_taken: boolean;
+          }
+        | undefined;
+
+      if (!validation) {
+        throw new Error('Order validation query returned no row');
+      }
+      if (!validation.customer_exists) {
+        throw new OrderValidationError(
+          'That customer_id is not a customer of this company. ' +
+            'Call get_sales_summary by customer to find a valid id.',
+        );
+      }
+      if (validation.missing_products.length > 0) {
+        throw new OrderValidationError(
+          'One or more product_id values are not products of this company. ' +
+            'Call get_sales_summary by product to find valid ids.',
+        );
+      }
+      if (validation.source_ref_taken) {
+        throw new OrderValidationError(
+          `source_ref "${sourceRef}" is already used by another order in this company. ` +
+            'Choose a different reference.',
+        );
+      }
+
+      // Generated here so the order and its lines share the id. Both inserts are in this
+      // same transaction: if a line is rejected, the order is not saved either.
+      const orderId = crypto.randomUUID();
+
+      try {
+        await client.query(
+          `INSERT INTO public.orders (org_id, order_id, customer_id, order_date, source_ref)
+           VALUES ($1, $2::uuid, $3::uuid, $4::date, $5)`,
+          [this.orgId, orderId, params.customer_id, params.order_date, sourceRef],
+        );
+
+        // The scalar subquery copies current_price. If a product vanished after the check,
+        // unit_price comes back NULL and the NOT NULL constraint rolls back the whole order.
+        await client.query(
+          `INSERT INTO public.order_items (org_id, order_id, line_number, product_id, quantity, unit_price)
+           SELECT $1, $2::uuid, x.line_number, x.product_id, x.quantity,
+                  (SELECT p.current_price FROM public.products p
+                   WHERE p.org_id = $1 AND p.product_id = x.product_id)
+           FROM jsonb_to_recordset($3::jsonb) AS x(line_number int, product_id uuid, quantity int)`,
+          [this.orgId, orderId, itemsJson],
+        );
+
+        // Read the order back inside the same transaction, so the response shows exactly
+        // what committed, including the generated line_total and the copied price.
+        const readBack = await client.query(
+          `SELECT
+             o.order_id::text AS order_id,
+             o.order_date::text AS order_date,
+             o.source_ref,
+             o.customer_id::text AS customer_id,
+             c.name AS customer_name,
+             oi.line_number,
+             oi.product_id::text AS product_id,
+             p.name AS product_name,
+             oi.quantity,
+             oi.unit_price::text AS unit_price,
+             oi.line_total::text AS line_total,
+             SUM(oi.line_total) OVER ()::text AS order_total
+           FROM public.orders o
+           JOIN public.customers c ON c.org_id = o.org_id AND c.customer_id = o.customer_id
+           JOIN public.order_items oi ON oi.org_id = o.org_id AND oi.order_id = o.order_id
+           JOIN public.products p ON p.org_id = oi.org_id AND p.product_id = oi.product_id
+           WHERE o.org_id = $1 AND o.order_id = $2::uuid
+           ORDER BY oi.line_number`,
+          [this.orgId, orderId],
+        );
+
+        const rows = readBack.rows as CreatedOrderRow[];
+        const first = rows[0];
+        if (!first) {
+          throw new Error('Created order could not be read back');
+        }
+
+        return {
+          order_id: first.order_id,
+          order_date: first.order_date,
+          source_ref: first.source_ref,
+          customer_id: first.customer_id,
+          customer_name: first.customer_name,
+          items: rows.map((row) => ({
+            line_number: row.line_number,
+            product_id: row.product_id,
+            product_name: row.product_name,
+            quantity: row.quantity,
+            unit_price: row.unit_price,
+            line_total: row.line_total,
+          })),
+          total: first.order_total,
+        };
+      } catch (error) {
+        if (error instanceof OrderValidationError) throw error;
+        const dbError = error as { code?: string; constraint?: string; column?: string };
+        if (dbError.code === '23505' && dbError.constraint === 'orders_org_id_source_ref_key') {
+          throw new OrderValidationError(
+            `source_ref "${sourceRef}" is already used by another order in this company. ` +
+              'Choose a different reference.',
+          );
+        }
+        if (dbError.code === '23503' || (dbError.code === '23502' && dbError.column === 'unit_price')) {
+          throw new OrderValidationError(
+            'A customer or product in this order no longer exists in this company. ' +
+              'Re-check the ids with get_sales_summary and try again.',
+          );
+        }
+        throw error;
+      }
+    });
+  }
+
+  async describeSchema() {
+    return this.forTenant(async (client) => {
+      const { rows } = await client.query(
+        `SELECT
+           table_schema,
+           table_name,
+           column_name,
+           data_type,
+           is_nullable
+         FROM information_schema.columns
+         WHERE table_schema IN ('public', 'staging')
+           AND table_name != '_migrations'
+         ORDER BY table_schema, table_name, ordinal_position`,
+      );
+      return rows;
+    });
+  }
+
+  async compareDesigns(comparison: DesignComparison) {
+    return this.forTenant(async (client) => {
+      switch (comparison) {
+        case 'customer_city_consistency': {
+          // Show customers with multiple cities in flat data vs normalized (one city per customer)
+          const flat = await client.query(
+            `SELECT DISTINCT customer_name, customer_email, customer_city
+             FROM staging.flat_sales
+             WHERE org_id = $1
+             ORDER BY customer_email, customer_city`,
+            [this.orgId],
+          );
+          const normalized = await client.query(
+            `SELECT name, email, city
+             FROM public.customers
+             WHERE org_id = $1
+             ORDER BY email`,
+            [this.orgId],
+          );
+          return {
+            flat_data: flat.rows,
+            normalized_data: normalized.rows,
+            explanation:
+              'Flat data may show the same customer with different cities across orders. Normalized data enforces one city per customer (the most recent).',
+          };
+        }
+
+        case 'product_category_consistency': {
+          // Show products with multiple categories in flat data vs normalized (one category per product)
+          const flat = await client.query(
+            `SELECT DISTINCT product_name, category
+             FROM staging.flat_sales
+             WHERE org_id = $1 AND category IS NOT NULL
+             ORDER BY product_name, category`,
+            [this.orgId],
+          );
+          const normalized = await client.query(
+            `SELECT p.name, c.name as category
+             FROM public.products p
+             JOIN public.categories c ON p.org_id = c.org_id AND p.category_id = c.category_id
+             WHERE p.org_id = $1
+             ORDER BY p.name`,
+            [this.orgId],
+          );
+          return {
+            flat_data: flat.rows,
+            normalized_data: normalized.rows,
+            explanation:
+              'Flat data may show the same product in different categories. Normalized data enforces one category per product.',
+          };
+        }
+
+        case 'price_consistency': {
+          // Show products with varying prices in order items vs current price in normalized
+          const historical = await client.query(
+            `SELECT DISTINCT l.product_name, l.unit_price
+             FROM staging.order_lines_2nf l
+             WHERE l.org_id = $1
+             ORDER BY l.product_name, l.unit_price`,
+            [this.orgId],
+          );
+          const current = await client.query(
+            `SELECT name, current_price
+             FROM public.products
+             WHERE org_id = $1
+             ORDER BY name`,
+            [this.orgId],
+          );
+          return {
+            historical_prices: historical.rows,
+            current_prices: current.rows,
+            explanation:
+              'Order items preserve historical prices (what was charged at order time). Product table stores current price. This is intentional: unit_price on order_items is a copy for historical accuracy.',
+          };
+        }
+
+        default:
+          throw new Error(`Unknown comparison: ${comparison}`);
+      }
+    });
+  }
+}
