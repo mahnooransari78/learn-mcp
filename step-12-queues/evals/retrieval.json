@@ -1,0 +1,102 @@
+{
+  "description": "Retrieval quality evaluation for semantic search over sales policies",
+  "version": "1.0.0",
+  "questions": [
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "What discount can a new customer get?",
+      "expectedDocument": "discount-policy",
+      "expectedLine": 3,
+      "note": "New customer discount policy, first rule"
+    },
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "How long do I have to return an unopened product?",
+      "expectedDocument": "returns-policy",
+      "expectedLine": 3,
+      "note": "Unopened product return window"
+    },
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "What are the payment terms for established customers?",
+      "expectedDocument": "credit-terms",
+      "expectedLine": 3,
+      "note": "Standard payment terms"
+    },
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "Is there an early payment discount?",
+      "expectedDocument": "credit-terms",
+      "expectedLine": 5,
+      "note": "Early payment discount rule"
+    },
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "What's the restocking fee for opened returns?",
+      "expectedDocument": "returns-policy",
+      "expectedLine": 4,
+      "note": "Opened product return with restocking fee"
+    },
+    {
+      "company": "brightline",
+      "orgId": "org_brightline_001",
+      "query": "What's the weather like today?",
+      "expectedDocument": "abstain",
+      "expectedLine": null,
+      "note": "Off-topic question that should abstain"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "What discount do VIP customers qualify for?",
+      "expectedDocument": "discount-policy",
+      "expectedLine": 5,
+      "note": "VIP customer discount tier"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "Can I return custom orders?",
+      "expectedDocument": "returns-policy",
+      "expectedLine": 5,
+      "note": "Custom order return policy"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "What payment terms do new customers get?",
+      "expectedDocument": "credit-terms",
+      "expectedLine": 4,
+      "note": "New customer payment requirements"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "When do late payment charges apply?",
+      "expectedDocument": "credit-terms",
+      "expectedLine": 6,
+      "note": "Late payment finance charge timing"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "What's the volume discount threshold?",
+      "expectedDocument": "discount-policy",
+      "expectedLine": 7,
+      "note": "Automatic volume discount trigger amount"
+    },
+    {
+      "company": "cedar-ridge",
+      "orgId": "org_cedarridge_001",
+      "query": "Where's the best restaurant in town?",
+      "expectedDocument": "abstain",
+      "expectedLine": null,
+      "note": "Off-topic question that should abstain"
+    }
+  ]
+}

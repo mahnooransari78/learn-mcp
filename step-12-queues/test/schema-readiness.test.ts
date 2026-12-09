@@ -1,0 +1,115 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { Client } from 'pg';
+
+// Regression guard for the failure where bulk_import_orders validated a CSV and then could
+// not record the import because the database it used had never run migration 0012.
+//
+// Two checks that fail loudly instead of waiting for a user to find the friendly error:
+//   1. the migration URL (owner) and the Worker's connector URL are the same Neon branch;
+//   2. every migration in db/migrations is applied and the import tables are ready for
+//      app_connector, with forced row-level security.
+//
+// The deployed Worker reaches Neon through Hyperdrive, whose origin cannot be read from
+// here. `npm run check:deploy-target` compares that origin with DATABASE_URL instead.
+
+const ownerUrl = process.env.DATABASE_URL;
+const connectorUrl = process.env.APP_DATABASE_URL;
+if (!ownerUrl || !connectorUrl) {
+  throw new Error('DATABASE_URL and APP_DATABASE_URL must both be set (see .dev.vars).');
+}
+
+const migrationsDir = fileURLToPath(new URL('../db/migrations/', import.meta.url).href);
+
+function hostOf(connectionString: string): string {
+  return new URL(connectionString).hostname.toLowerCase();
+}
+
+test('the connector and the migration URL use the same Neon branch', () => {
+  assert.equal(
+    hostOf(connectorUrl),
+    hostOf(ownerUrl),
+    'APP_DATABASE_URL and DATABASE_URL must point at the same branch; a split makes the Worker write somewhere the migrations never ran',
+  );
+});
+
+test('every migration is applied and the import tables are ready', async () => {
+  const owner = new Client({ connectionString: ownerUrl });
+  await owner.connect();
+  try {
+    const applied = new Set(
+      (await owner.query('SELECT name FROM public._migrations')).rows.map(
+        (row: { name: string }) => row.name,
+      ),
+    );
+    const files = (await readdir(migrationsDir)).filter((name) => name.endsWith('.sql')).sort();
+    const missing = files.filter((name) => !applied.has(name));
+    assert.deepEqual(missing, [], `Unapplied migrations: ${missing.join(', ')}. Run npm run migrate.`);
+
+    const tables = (
+      await owner.query(
+        `SELECT to_regclass('public.imports') AS imports,
+                to_regclass('public.import_rows') AS import_rows`,
+      )
+    ).rows[0] as { imports: string | null; import_rows: string | null };
+    assert.equal(tables.imports, 'imports', 'public.imports is missing; run npm run migrate');
+    assert.equal(
+      tables.import_rows,
+      'import_rows',
+      'public.import_rows is missing; run npm run migrate',
+    );
+
+    const grants = (
+      await owner.query(
+        `SELECT has_table_privilege('app_connector', 'public.imports', 'INSERT') AS imports_insert,
+                has_table_privilege('app_connector', 'public.import_rows', 'INSERT') AS rows_insert`,
+      )
+    ).rows[0] as { imports_insert: boolean; rows_insert: boolean };
+    assert.ok(grants.imports_insert, 'app_connector cannot INSERT into public.imports');
+    assert.ok(grants.rows_insert, 'app_connector cannot INSERT into public.import_rows');
+
+    const rls = (
+      await owner.query(
+        `SELECT c.relname, c.relrowsecurity, c.relforcerowsecurity
+         FROM pg_class c
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = 'public' AND c.relname IN ('imports', 'import_rows')
+         ORDER BY c.relname`,
+      )
+    ).rows as Array<{ relname: string; relrowsecurity: boolean; relforcerowsecurity: boolean }>;
+    assert.deepEqual(
+      rls.map((row) => ({ table: row.relname, forced: row.relrowsecurity && row.relforcerowsecurity })),
+      [
+        { table: 'import_rows', forced: true },
+        { table: 'imports', forced: true },
+      ],
+      'both import tables must have forced row-level security',
+    );
+
+    const policies = (
+      await owner.query(
+        `SELECT tablename FROM pg_policies
+         WHERE schemaname = 'public' AND tablename IN ('imports', 'import_rows')
+           AND policyname = 'tenant_isolation'
+         ORDER BY tablename`,
+      )
+    ).rows.map((row: { tablename: string }) => row.tablename);
+    assert.deepEqual(policies, ['import_rows', 'imports'], 'both import tables need the tenant policy');
+  } finally {
+    await owner.end();
+  }
+});
+
+test('the connector can read the import tables', async () => {
+  const connector = new Client({ connectionString: connectorUrl });
+  await connector.connect();
+  try {
+    // LIMIT 0 still checks the relation and the privilege without reading any row.
+    await connector.query('SELECT 1 FROM public.imports LIMIT 0');
+    await connector.query('SELECT 1 FROM public.import_rows LIMIT 0');
+  } finally {
+    await connector.end();
+  }
+});
