@@ -1,0 +1,31 @@
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+// The Worker's Hyperdrive binding needs a local connection string to start under
+// Miniflare. These tests never query Neon, so a placeholder is enough and no network
+// connection is opened. It is only a default, so a real local value still wins.
+process.env.CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE ??=
+  "postgresql://test:test@localhost:5432/test";
+
+// Runs the tests inside workerd (the Workers runtime), using the same entry point
+// and compatibility settings as the real Worker, read from wrangler.jsonc.
+export default defineConfig({
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc" },
+      // The workerd binary bundled with the installed Vitest plugin supports dates up to
+      // 2026-12-04, while the Worker deploys with 2026-12-08. Tests do not need anything
+      // newer, so this only pins the local test runtime; wrangler.jsonc is unchanged.
+      miniflare: { compatibilityDate: "2026-12-04" },
+    }),
+  ],
+  test: {
+    // Only the tests written for the Workers runtime. The other test files use Node's
+    // test runner and are listed in the package.json test script.
+    include: [
+      "test/auth-gate.test.ts",
+      "test/sign-out.test.ts",
+      "test/**/*.worker.test.ts",
+    ],
+  },
+});

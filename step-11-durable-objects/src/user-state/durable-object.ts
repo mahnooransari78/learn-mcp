@@ -1,0 +1,140 @@
+import { DurableObject } from "cloudflare:workers";
+import {
+  addItemsToDraft,
+  DRAFT_TTL_MS,
+  draftExpiryDecision,
+  type AddItemsResult,
+  type Draft,
+  type DraftHeader,
+  type NewDraftLine,
+} from "./draft";
+import { decideWrite } from "./rate-limit";
+
+// The state one signed-in user builds up across several tool calls. It is private to
+// that user in that company: the object is named from the verified tenant identity, so
+// another user or another company reaches a different object (see src/user-state/stub.ts).
+//
+// Every value lives in durable storage, never in a class field: Cloudflare may evict an
+// idle object between calls, and a field would be lost while storage survives. The draft
+// rules live in src/user-state/draft.ts; this class only reads and writes them.
+//
+// With no traffic an object goes idle and may be evicted. The alarm set below still brings
+// it back at the draft's deadline, so cleanup does not depend on a later client request.
+export type { Draft, DraftLine, NewDraftLine } from "./draft";
+
+const DRAFT_KEY = "draft";
+const WRITE_LIMIT_KEY = "write-limit";
+
+// What a write tool needs to know: either it may proceed, or it must wait. The denied
+// shape carries the retry time so the tool can tell the model exactly when to try again.
+export type WriteLimitResult =
+  | { allowed: true; remaining: number }
+  | { allowed: false; retryAfterMs: number; retryAt: number; limit: number };
+
+export class UserState extends DurableObject<Env> {
+  // Reads the user's current draft, or null when they have not started one. An expired
+  // draft is deleted here as well as by the alarm: if scheduling the alarm ever failed,
+  // the 24-hour rule still holds on the next read instead of serving a stale draft forever.
+  async getDraft(): Promise<Draft | null> {
+    const draft = await this.readDraft();
+    if (!draft) return null;
+    if (Date.now() < draft.updatedAt + DRAFT_TTL_MS) return draft;
+
+    await this.ctx.storage.delete(DRAFT_KEY);
+    try {
+      await this.ctx.storage.deleteAlarm();
+    } catch (error) {
+      // The draft is gone, so this read can still safely report "no draft"; a stray alarm
+      // would only wake the object and find nothing to delete.
+      console.error("Failed to delete an expired draft's alarm", {
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+    return null;
+  }
+
+  // The alarm reads the raw value so it can decide whether to delete or re-arm. Using the
+  // lazy getDraft() here would delete the draft before the switch could record the decision.
+  private async readDraft(): Promise<Draft | null> {
+    return (await this.ctx.storage.get<Draft>(DRAFT_KEY)) ?? null;
+  }
+
+  // Adds products and/or updates the customer, date and reference. The merge and limits
+  // are pure, so they are unit-tested without starting the Workers runtime.
+  async addItems(
+    incoming: NewDraftLine[],
+    header: DraftHeader,
+  ): Promise<AddItemsResult> {
+    const current = await this.getDraft();
+    const result = addItemsToDraft(current, incoming, header, Date.now());
+    if (result.ok) {
+      await this.ctx.storage.put(DRAFT_KEY, result.draft);
+      // The draft is already saved at this point, so a failure to schedule cleanup must
+      // not turn a successful add into an error (the user would retry and add twice).
+      // getDraft() still expires the draft on its next read if the alarm never fires.
+      try {
+        // Move the deadline with every change. setAlarm replaces the previous alarm, so a
+        // user who keeps editing is never cut off 24 hours after their first line.
+        await this.ctx.storage.setAlarm(result.draft.updatedAt + DRAFT_TTL_MS);
+      } catch (error) {
+        console.error("Failed to schedule draft expiry", {
+          message: error instanceof Error ? error.message : "unknown error",
+        });
+      }
+    }
+    return result;
+  }
+
+  // Counts one write-tool call for this user and reports whether it is allowed. The
+  // object is single-threaded, so reading, deciding and writing here cannot interleave
+  // with another call for the same user. The window is sliding: only the last minute's
+  // timestamps are kept, so a user who stops writing is allowed again within a minute.
+  async consumeWrite(): Promise<WriteLimitResult> {
+    const timestamps = (await this.ctx.storage.get<number[]>(WRITE_LIMIT_KEY)) ?? [];
+    const decision = decideWrite(timestamps, Date.now());
+    if (!decision.allowed) {
+      return {
+        allowed: false,
+        retryAfterMs: decision.retryAfterMs,
+        retryAt: decision.retryAt,
+        limit: decision.limit,
+      };
+    }
+    await this.ctx.storage.put(WRITE_LIMIT_KEY, decision.timestamps);
+    return { allowed: true, remaining: decision.remaining };
+  }
+
+  // Removes the draft and its expiry alarm. Used by clear_draft and after a successful
+  // submit_draft. The draft is already gone, so a failed alarm delete must not report the
+  // clear as failed: a stray alarm only wakes the object and finds nothing to delete.
+  async clearDraft(): Promise<void> {
+    await this.ctx.storage.delete(DRAFT_KEY);
+    try {
+      await this.ctx.storage.deleteAlarm();
+    } catch (error) {
+      console.error("Failed to delete the draft expiry alarm", {
+        message: error instanceof Error ? error.message : "unknown error",
+      });
+    }
+  }
+
+  // Runs at the draft's deadline, even if no client has made a request for hours. The
+  // alarm is durable: it survives eviction, and Cloudflare starts the object again to
+  // call this method. Alarms are at-least-once, so the handler is written to be safe to
+  // repeat: it re-reads the draft, deletes only an expired one, and re-arms if a newer
+  // write moved the deadline.
+  async alarm(): Promise<void> {
+    const draft = await this.readDraft();
+    const decision = draftExpiryDecision(draft, Date.now());
+    switch (decision.action) {
+      case "delete":
+        await this.ctx.storage.delete(DRAFT_KEY);
+        return;
+      case "reschedule":
+        await this.ctx.storage.setAlarm(decision.at);
+        return;
+      case "none":
+        return;
+    }
+  }
+}

@@ -1,0 +1,69 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-11",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-08",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-11-auth",
+			"database_id": "4f23760b-6c79-48af-b16a-cbbb4c699b63",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Per-company settings cache. Keys are tenant-scoped (org:<orgId>:settings) and cleared on update.
+	"kv_namespaces": [
+		{
+			"binding": "SETTINGS_CACHE",
+			"id": "9fe9d99df34c41a3b676c09327ae4413"
+		}
+	],
+	// Production database access goes through Hyperdrive, using the least-privilege
+	// app_connector role. Shared tier uses HYPERDRIVE.
+	// Query caching is disabled: the cache key would not include the per-transaction
+	// tenant setting (book lesson 19.9).
+	// The account is at Cloudflare's 10-Hyperdrive-config limit, so the dedicated tier
+	// uses its own ENTERPRISE_APP_DATABASE_URL secret (connector role) instead of a
+	// second binding. Earlier steps keep their configs untouched.
+	// IDs are public; connection strings are stored by Cloudflare, not in this file.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "b9f9b52365c9497eb978b2f75c53662e"
+		}
+	],
+	// Workers AI binding for generating embeddings with bge-m3.
+	// The model (@cf/baai/bge-m3) produces 1,024-dimensional vectors from text.
+	// Free allowance: ~9 million tokens/day (10,000 neurons daily).
+	"ai": {
+		"binding": "AI"
+	},
+	// One UserState object per user per company. The class is exported from src/index.ts;
+	// `exports` is the current declarative replacement for the legacy `migrations` array,
+	// and new Durable Object namespaces always use the SQLite storage backend.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "USER_STATE",
+				"class_name": "UserState"
+			}
+		]
+	},
+	"exports": {
+		"UserState": {
+			"type": "durable-object",
+			"storage": "sqlite"
+		}
+	},
+	"vars": {
+		"BETTER_AUTH_URL": "https://learn-mcp-step-11.learn-mcp-step01.workers.dev"
+	}
+	// Secrets (never put these here): BETTER_AUTH_SECRET and ENTERPRISE_APP_DATABASE_URL.
+	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
+	// points HYPERDRIVE at APP_DATABASE_URL and the enterprise fallback at
+	// ENTERPRISE_APP_DATABASE_URL (the step-11 connector roles) from .dev.vars.
+}
