@@ -108,5 +108,5 @@ Secrets live in `.dev.vars` (placeholders in `.dev.vars.example`). The deployed 
 
 ## Still open
 
-- Screenshots `claude.png` and `chatgpt.png` in this folder, showing the draft and the rate-limit error.
+- Screenshots `durable-objects`, `claude.png` and `chatgpt.png` in this folder, showing the draft and the rate-limit error.
 - Claude Desktop pass, the `step-11-done` tag, and the submission form.
