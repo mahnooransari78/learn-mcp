@@ -1,0 +1,99 @@
+﻿import type { StatelessMcpHandler } from "agents/mcp/server";
+import { runWithRequestContext } from "./context";
+import { isPagePath, renderPage } from "./pages";
+import { type Directory, resolveIdentity } from "./tenant";
+import type { Guard } from "./auth/guard";
+import type { AuthLike } from "./auth/types";
+import { withSecurityHeaders } from "./security-headers";
+import type { UserState } from "./user-state/durable-object";
+
+// What the app needs, built fresh for each request (see index.ts for the deployed version
+// and test/helpers.ts for the one the tests use).
+export interface RequestDeps {
+  guard: Guard; // verifies the access token on /mcp
+  directory: Directory; // membership and roles
+  auth: AuthLike; // Better Auth (for admin membership operations)
+  authHandler: (request: Request) => Promise<Response>; // Better Auth's own routes
+  settingsCache: KVNamespace | undefined; // per-company settings cache (tenant-scoped keys)
+  userState: DurableObjectNamespace<UserState>; // this user's per-company Durable Object
+}
+
+function jsonError(status: number, error: string, message: string): Response {
+  return new Response(JSON.stringify({ error, message }), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+function requestId(): string {
+  return crypto.randomUUID();
+}
+
+// Routes the Worker's paths:
+//   /mcp                      the MCP server, behind the access-token check
+//   /api/auth/*, /.well-known/*  Better Auth (sign-in, OAuth endpoints, discovery documents)
+//   /sign-in, /select-company, /consent   the pages Better Auth redirects people to
+export function createApp(makeDeps: (env: Env) => RequestDeps, mcp: StatelessMcpHandler) {
+  return {
+    async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+      const url = new URL(request.url);
+      const { pathname } = url;
+
+      // Apply HSTS only when served over HTTPS (not on localhost)
+      const includeHSTS = url.protocol === "https:";
+
+      let deps: RequestDeps;
+      try {
+        deps = makeDeps(env);
+      } catch (error) {
+        // Most likely BETTER_AUTH_URL or BETTER_AUTH_SECRET is missing. Say so in the logs,
+        // not to the caller.
+        console.error("The Worker is misconfigured:", error);
+        return jsonError(500, "server_misconfigured", "The server is not configured. Check the Worker's logs.");
+      }
+
+      if (pathname === "/mcp") {
+        const response = await deps.guard(request, async (claims) => {
+          // The token is valid. Now work out who this is and which company, and check the
+          // database for a CURRENT membership. Then run the MCP handler inside that identity.
+          const result = await resolveIdentity(claims, deps.directory);
+          if (!result.ok) {
+            return jsonError(result.status, result.status === 401 ? "invalid_token" : "access_denied", result.message);
+          }
+          return runWithRequestContext(
+            {
+              identity: result.identity,
+              directory: deps.directory,
+              requestId: requestId(),
+              auth: deps.auth,
+              settingsCache: deps.settingsCache,
+              userState: deps.userState,
+            },
+            () => mcp(request, env, ctx),
+          );
+        });
+        return withSecurityHeaders(response, { includeHSTS });
+      }
+
+      if (pathname.startsWith("/api/auth/") || pathname.startsWith("/.well-known/")) {
+        const response = await deps.authHandler(request);
+        return withSecurityHeaders(response, { includeHSTS });
+      }
+
+      if (isPagePath(pathname) && request.method === "GET") {
+        // renderPage already sets CSP and security headers
+        return renderPage(pathname);
+      }
+
+      if (pathname === "/") {
+        const response = new Response("Stockroom sales assistant MCP server (step 12). Add it to Claude or ChatGPT as a connector at /mcp.\n", {
+          headers: { "content-type": "text/plain; charset=utf-8" },
+        });
+        return withSecurityHeaders(response, { includeHSTS });
+      }
+
+      const notFound = new Response("Not found", { status: 404 });
+      return withSecurityHeaders(notFound, { includeHSTS });
+    },
+  } satisfies ExportedHandler<Env>;
+}

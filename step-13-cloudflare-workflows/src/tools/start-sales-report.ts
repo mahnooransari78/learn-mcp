@@ -1,0 +1,178 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import * as z from "zod/v4";
+import { requestContext } from "../context";
+import type { TenantContext } from "../db/tenant";
+import { type Identity, tenantEnvelope } from "../tenant";
+import { MAX_SCHEDULE_AHEAD_MS, type ReportParams } from "../workflows/params";
+import { createQueuedReport, markReportStopped } from "../workflows/report-store";
+import { logDatabaseFailure, reportStoreFailureMessage, toolError } from "./errors";
+import { enforceWriteLimit } from "./write-limit";
+
+// A calendar year and an optional scheduled start. The date is validated with the same
+// strict shape the Workflow uses: a value that only looks like a date would make the run
+// sleep until an unpredictable moment.
+const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+const InputSchema = z.object({
+  year: z
+    .number()
+    .int()
+    .min(2000)
+    .max(2100)
+    .optional()
+    .describe(
+      "Calendar year to report, for example 2024. Omit it to use the most recent year " +
+        "that has orders for this company.",
+    ),
+  start_at: z
+    .string()
+    .regex(ISO_DATE_TIME)
+    .optional()
+    .describe(
+      "Optional ISO 8601 date and time with a zone, for example 2027-01-01T00:05:00Z. " +
+        "When set, the run waits until then, up to one year ahead. Use it for a report that " +
+        "should start after a year end, not to delay a report the user is waiting for.",
+    ),
+});
+
+const OutputSchema = z.object({
+  report_id: z
+    .string()
+    .describe("The run's ID. Keep it and pass it to get_report_status to follow the report."),
+  status: z.literal("queued").describe("The run is queued; the background steps start shortly."),
+  year: z
+    .number()
+    .int()
+    .nullable()
+    .describe("The year requested, or null when the run will choose the latest year with orders."),
+});
+
+export function registerStartSalesReport(
+  server: McpServer,
+  identity: Identity,
+  tenantCtx: TenantContext,
+  workflow: Workflow<ReportParams>,
+) {
+  server.registerTool(
+    "start_sales_report",
+    {
+      title: "Start a full-year sales report",
+      description:
+        "Build a full-year sales report for the signed-in company in the background: every " +
+        "order in the year is read in pages and the revenue is totalled by month, product " +
+        "and customer. The tool returns a report ID immediately; call get_report_status " +
+        "with that ID to see the current step and, when the report is ready, its totals. " +
+        "Omit year to use the most recent year that has orders. Starting a report uses a " +
+        "write and paid background compute, so start one when the user asks for a report, " +
+        "not to test the tool. Only this company's orders are read, and the run re-checks " +
+        "the caller's membership before it starts.",
+      inputSchema: InputSchema,
+      outputSchema: OutputSchema,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        // Every call starts a new run with a new ID, so repeating it is not the same as
+        // calling it once.
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async (input) => {
+      // Check the schedule before the write limit: a bad date must not use up a write, and
+      // a date beyond the Workflows sleep limit must not create a run that will fail.
+      if (input.start_at !== undefined) {
+        const startMs = Date.parse(input.start_at);
+        if (startMs <= Date.now()) {
+          return toolError(
+            "start_at is in the past. Omit start_at to start the report now, or give a " +
+              "future date and time with a zone.",
+          );
+        }
+        if (startMs - Date.now() > MAX_SCHEDULE_AHEAD_MS) {
+          return toolError(
+            "A report can be scheduled at most one year ahead. Give an earlier start_at, " +
+              "or omit it to start now.",
+          );
+        }
+      }
+
+      const limited = await enforceWriteLimit("start_sales_report");
+      if (limited) return limited;
+
+      // The envelope carries the caller from the verified token, never from tool input, so
+      // the Workflow's every step acts for this user and this company and nobody else.
+      const envelope = tenantEnvelope(identity, requestContext().requestId);
+      const reportId = crypto.randomUUID();
+      const year = input.year ?? null;
+
+      // The row goes in first. If the instance cannot be created, the tool can mark the
+      // row failed and the user is never handed an ID that resolves to nothing mid-run.
+      try {
+        await createQueuedReport(tenantCtx, { reportId, userId: identity.userId, year });
+      } catch (error) {
+        logDatabaseFailure("start_sales_report.create_report", error);
+        return toolError(reportStoreFailureMessage(error));
+      }
+
+      // The Workflow instance id IS the report id, so the tool, the run and the row all
+      // name the same job. Params are the step 7 envelope plus the run's own id.
+      const params: ReportParams = {
+        tenant: envelope,
+        reportId,
+        ...(input.year !== undefined ? { year: input.year } : {}),
+        ...(input.start_at !== undefined ? { startAt: input.start_at } : {}),
+      };
+
+      try {
+        await workflow.create({ id: reportId, params });
+      } catch (error) {
+        // The row exists but no run will ever pick it up, so record the ending rather than
+        // leaving it queued forever.
+        console.error("Failed to start a sales report", {
+          operation: "start_sales_report.create_instance",
+          reportId,
+          message: error instanceof Error ? error.message : "unknown error",
+        });
+        try {
+          await markReportStopped(tenantCtx, {
+            reportId,
+            userId: identity.userId,
+            year,
+            status: "failed",
+            reason: "The background run could not be started.",
+          });
+        } catch (markError) {
+          logDatabaseFailure("start_sales_report.mark_failed", markError);
+        }
+        return toolError(
+          "The report could not be started. Nothing was saved as a finished report. " +
+            "Try again in a moment.",
+        );
+      }
+
+      const scope =
+        input.year !== undefined
+          ? `for ${input.year}`
+          : "for the most recent year that has orders";
+      const when = input.start_at !== undefined ? ` It is scheduled to start at ${input.start_at}.` : "";
+
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text:
+              `Sales report ${reportId} is queued ${scope}. It reads the year's orders in ` +
+              `pages in the background.${when} The finished report waits for a company ` +
+              "admin to approve it before it is published. Keep the report ID and call " +
+              "get_report_status with it to follow the progress and read the totals.",
+          },
+        ],
+        structuredContent: {
+          report_id: reportId,
+          status: "queued" as const,
+          year,
+        },
+      };
+    },
+  );
+}
