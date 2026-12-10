@@ -25,8 +25,13 @@
 	// app_connector role. Shared tier uses HYPERDRIVE.
 	// Query caching is disabled: the cache key would not include the per-transaction
 	// tenant setting (book lesson 19.9).
-	// This step has its own config (learn-mcp-step-14-hd) pointed at the step-14 Neon
-	// branch; `npm run check:deploy-target` fails if it and .dev.vars diverge.
+	// This step needs its own Hyperdrive config (learn-mcp-step-14-hd) pointed at the
+	// step-14 Neon branch; `npm run check:deploy-target` fails if it and .dev.vars diverge.
+	// The account is at its Hyperdrive limit (10 configs), so a new one cannot be created
+	// here until an older step's config is retired. Until then this binding still references
+	// step-13's config (id below), which would point step-14 at step-13's database -- do
+	// not deploy step-14 until you create learn-mcp-step-14-hd on the step-14 branch and
+	// update this id to match.
 	// The dedicated tier uses its own ENTERPRISE_APP_DATABASE_URL secret (connector role)
 	// instead of a second binding.
 	// IDs are public; connection strings are stored by Cloudflare, not in this file.
