@@ -356,7 +356,10 @@ async function main() {
         [demoOrgId],
       )
     : undefined;
-  const otherOrg = otherCompany?.rows[0];
+  const otherOrgRow = otherCompany?.rows[0];
+  const otherOrg = otherOrgRow
+    ? { orgId: otherOrgRow.org_id, customerId: otherOrgRow.customer_id }
+    : undefined;
 
   await verifyConnectorLogin(failures, demoOrgId, otherOrg);
 

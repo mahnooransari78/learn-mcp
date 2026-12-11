@@ -2,11 +2,17 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { TenantContext } from "../db/tenant";
 import type { Identity } from "../tenant";
-import { APPROVAL_WINDOW } from "../workflows/approval";
+import { APPROVAL_WINDOW, CONFIRM_WINDOW } from "../workflows/approval";
 import type { ReportParams } from "../workflows/params";
 import type { ReportSummary } from "../workflows/report-summary";
-import { getReport, type ReportRow, type ReportStatus } from "../workflows/report-store";
+import {
+  getReport,
+  MAX_ORDERS,
+  type ReportRow,
+  type ReportStatus,
+} from "../workflows/report-store";
 import { logDatabaseFailure, toolError } from "./errors";
+import { widgetUri } from "../ui/widgets";
 
 const InputSchema = z.object({
   report_id: z
@@ -54,6 +60,7 @@ const SummarySchema = z.object({
 const STATUSES = [
   "queued",
   "building",
+  "awaiting_confirmation",
   "complete",
   "awaiting_approval",
   "published",
@@ -207,6 +214,20 @@ function renderReportStatus(
     return parts.join(" ");
   }
 
+  // The run stopped before reading anything: the year holds more orders than one report
+  // can read, so the Workflow parked at the confirmation gate. Say the size plainly, so the
+  // reader can decide, and say how to answer, because nothing is built until someone does.
+  if (report.status === "awaiting_confirmation") {
+    return (
+      `Report ${report.report_id} is waiting for your confirmation: it covers ` +
+      `${report.orders_total} orders, more than the ${MAX_ORDERS}-order limit one report ` +
+      `can read, so nothing has been built yet. Confirm to build it anyway, or decline to ` +
+      `stop it. Answer the confirmation the client shows for this task (tasks/update, key ` +
+      `confirm_report); if nobody answers within ${CONFIRM_WINDOW} the run expires and ` +
+      `nothing is published.`
+    );
+  }
+
   if (report.status === "awaiting_approval") {
     return (
       `Report ${report.report_id} is waiting for a company admin to approve it${progress}. ` +
@@ -347,6 +368,7 @@ export function registerGetReportStatus(
           },
         ],
         structuredContent: view,
+        _meta: { ui: { resourceUri: widgetUri("task-status") } },
       };
     },
   );

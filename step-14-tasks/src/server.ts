@@ -28,6 +28,7 @@ import { registerEmbedProducts } from "./tools/embed-products";
 import { registerGetCompanyPlaybook, registerUpdateCompanyPlaybook } from "./tools/company-playbook";
 import { registerWidgetResources } from "./ui/widgets";
 import { registerSkills } from "./skills/register";
+import { registerTasks } from "./tasks/register";
 
 // The factory. The handler in index.ts calls this on EVERY request, so each
 // request gets its own McpServer. Never create the McpServer at module level:
@@ -98,6 +99,10 @@ export async function createServer(): Promise<McpServer> {
   // A finished report waits for an admin's approval before it is published. The role is
   // checked here and again inside the run, just before publishing.
   registerApproveReport(server, identity, tenantCtx, env.SALES_REPORT);
+  // MCP Tasks: expose the step 13 Workflow as standard MCP tasks. start_sales_report
+  // returns a task handle when the client supports Tasks; tasks/get polls status;
+  // tasks/update delivers approval; tasks/cancel terminates the run.
+  registerTasks(server, identity, tenantCtx, env.SALES_REPORT);
   registerDraftTools(server, store);
   registerShowOrderForm(server, store);
   registerCompareDesigns(server, store);

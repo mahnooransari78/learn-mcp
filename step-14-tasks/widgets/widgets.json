@@ -10,5 +10,9 @@
   "order-form": {
     "title": "New order form",
     "description": "A form for entering a new sales order: pick a customer, add products and quantities, then save. Saving calls create_order."
+  },
+  "task-status": {
+    "title": "Report task status",
+    "description": "Shows the progress of a sales report task and the finished report when it is ready."
   }
 }

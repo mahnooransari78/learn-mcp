@@ -44,9 +44,14 @@ import { NonRetryableError } from "cloudflare:workflows";
 import type { OrderCursor } from "../sales/cursor";
 import {
   APPROVAL_WINDOW,
+  CONFIRM_WINDOW,
   approvalEventSchema,
   checkApprovalRights,
+  checkConfirmationRights,
+  confirmationEventSchema,
   REPORT_APPROVAL_EVENT,
+  REPORT_CONFIRM_EVENT,
+  STARTER_REMOVED_REASON,
 } from "./approval";
 import { directoryFromEnv, tenantContextFromEnv } from "./deps";
 import { reportParamsSchema, MAX_SCHEDULE_AHEAD_MS, type ReportParams, type ReportRun } from "./params";
@@ -54,6 +59,7 @@ import { aggregatePage, mergePages, type PageTotals } from "./report-summary";
 import {
   countOrders,
   latestSalesYear,
+  markReportAwaitingConfirmation,
   markReportStopped,
   MAX_ORDERS,
   MAX_PAGES,
@@ -72,7 +78,6 @@ const DB_STEP = {
   timeout: "2 minutes",
 } as const;
 
-const NOT_A_MEMBER = "The user who started this report is no longer a member of this company.";
 const FAILED_REASON =
   "The report could not be built, so nothing was saved as a finished report. " +
   "Try again; if it keeps failing, ask Stockroom support to check the run.";
@@ -106,9 +111,9 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
           userId: tenant.userId,
           year: year ?? null,
           status: "refused",
-          reason: NOT_A_MEMBER,
+          reason: STARTER_REMOVED_REASON,
         });
-        throw new NonRetryableError(NOT_A_MEMBER);
+        throw new NonRetryableError(STARTER_REMOVED_REASON);
       }
 
       let startAtMs: number | null = null;
@@ -193,10 +198,102 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
 
         const ordersTotal = await countOrders(ctx, year);
         if (ordersTotal > MAX_ORDERS) {
-          throw new NonRetryableError(
-            `This year has ${ordersTotal} orders, more than one report can read (${MAX_ORDERS}). ` +
-              "Report a shorter period instead, or ask Stockroom support.",
-          );
+          // A year with more orders than one report can read. Instead of failing, park the
+          // run and ask the person who started it to confirm. The run sleeps while it waits;
+          // the client polls tasks/get and answers via tasks/update.
+          await markReportAwaitingConfirmation(ctx, {
+            reportId: access.reportId,
+            userId: access.userId,
+            year,
+            ordersTotal,
+          });
+
+          let confirmEvent: { payload: unknown } | null = null;
+          try {
+            confirmEvent = await step.waitForEvent("confirm large report", {
+              type: REPORT_CONFIRM_EVENT,
+              timeout: CONFIRM_WINDOW,
+            });
+          } catch (error) {
+            // No confirmation arrived before the window closed. Mark the report expired and
+            // end the run without building anything.
+            await step.do("record confirmation timeout", DB_STEP, async () => {
+              const confirmCtx = await tenantContextFromEnv(this.env, access.orgId);
+              await markReportStopped(confirmCtx, {
+                reportId: access.reportId,
+                userId: access.userId,
+                year,
+                status: "expired",
+                reason:
+                  "No confirmation was received before the time limit, so the large report was not built.",
+              });
+              return { expired: true };
+            });
+            return { year, ordersTotal, status: "awaiting_confirmation" as const, expired: true };
+          }
+
+          // Validate the confirmation payload. Events can be sent through the CLI as well as
+          // through tasks/update, so never trust the payload shape.
+          const parsedConfirm = confirmationEventSchema.safeParse(confirmEvent.payload);
+          if (!parsedConfirm.success) {
+            await step.do("refuse invalid confirmation", DB_STEP, async () => {
+              const confirmCtx = await tenantContextFromEnv(this.env, access.orgId);
+              await markReportStopped(confirmCtx, {
+                reportId: access.reportId,
+                userId: access.userId,
+                year,
+                status: "refused",
+                reason: "The confirmation event was invalid, so the report was not built.",
+              });
+              return { refused: true };
+            });
+            return { year, ordersTotal, status: "refused" as const, confirmed: false };
+          }
+
+          const confirmation = parsedConfirm.data;
+
+          // The answer must come from the same user who started the task, and that person
+          // must still be in the company: they may have been removed while the run slept.
+          // The confirmerId is set server-side from the verified token in tasks/update, so
+          // the client cannot forge it. Both checks live in approval.ts next to the
+          // publish gate, and the reason they return is what the Tasks extension reads back
+          // to decide whether the task was cancelled or failed.
+          const rights = await checkConfirmationRights(directoryFromEnv(this.env), {
+            orgId: access.orgId,
+            starterId: access.userId,
+            confirmerId: confirmation.confirmerId,
+          });
+          if (!rights.allowed) {
+            await step.do("refuse confirmation", DB_STEP, async () => {
+              const confirmCtx = await tenantContextFromEnv(this.env, access.orgId);
+              await markReportStopped(confirmCtx, {
+                reportId: access.reportId,
+                userId: access.userId,
+                year,
+                status: "refused",
+                reason: rights.reason,
+              });
+              return { refused: true };
+            });
+            return { year, ordersTotal, status: "refused" as const, confirmed: false };
+          }
+
+          if (!confirmation.confirmed) {
+            await step.do("refuse declined confirmation", DB_STEP, async () => {
+              const confirmCtx = await tenantContextFromEnv(this.env, access.orgId);
+              await markReportStopped(confirmCtx, {
+                reportId: access.reportId,
+                userId: access.userId,
+                year,
+                status: "refused",
+                reason: "The report was not confirmed and will not be built.",
+              });
+              return { refused: true };
+            });
+            return { year, ordersTotal, status: "refused" as const, confirmed: false };
+          }
+
+          // Confirmed: fall through to upsert the report as building and continue reading.
         }
 
         await upsertReport(ctx, {
@@ -209,6 +306,17 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
         return { year, ordersTotal };
       });
       resolvedYear = counted.year;
+
+      // If the large-report confirmation was declined, expired, or refused, the run ends
+      // here. The report row already carries the final status (written inside step.do
+      // above), so we just return the outcome.
+      if ("status" in counted && counted.status !== undefined) {
+        return {
+          report_id: access.reportId,
+          status: counted.status === "awaiting_confirmation" ? "expired" : counted.status,
+          year: counted.year,
+        };
+      }
 
       // A year with no orders is a real answer, not an error. Record it and finish, so the
       // model can say "no orders were recorded in 2024" instead of "the report failed".

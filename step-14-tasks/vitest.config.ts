@@ -13,6 +13,10 @@ export default defineConfig({
   plugins: [
     cloudflareTest({
       wrangler: { configPath: "./wrangler.jsonc" },
+      // The AI binding has no local simulator, so the plugin would otherwise open a
+      // remote session to Cloudflare (and fail without a workers.dev subdomain). These
+      // tests never call AI, so keep the whole suite local and offline.
+      remoteBindings: false,
       // The workerd binary bundled with the installed Vitest plugin supports dates up to
       // 2026-12-04, while the Worker deploys with 2026-12-08. Tests do not need anything
       // newer, so this only pins the local test runtime; wrangler.jsonc is unchanged.

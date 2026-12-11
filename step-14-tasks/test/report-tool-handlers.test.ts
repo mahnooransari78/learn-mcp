@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import type { McpServer } from '@modelcontextprotocol/server';
+import type { McpServer, ServerContext } from '@modelcontextprotocol/server';
 import { runWithRequestContext } from '../src/context.js';
 import type { AuthLike } from '../src/auth/types.js';
 import type { TenantContext } from '../src/db/tenant.js';
@@ -9,11 +9,18 @@ import type { Identity } from '../src/tenant.js';
 import { registerGetReportStatus } from '../src/tools/get-report-status.js';
 import { registerStartSalesReport } from '../src/tools/start-sales-report.js';
 import { registerApproveReport } from '../src/tools/approve-report.js';
+import { TASKS_EXTENSION } from '../src/tasks/register.js';
+import { TASK_POLL_INTERVAL_MS, TASK_TTL_MS } from '../src/tasks/store.js';
 import type { UserState } from '../src/user-state/durable-object.js';
 import type { ReportParams } from '../src/workflows/params.js';
 import { reportParamsSchema } from '../src/workflows/params.js';
 import { REPORT_APPROVAL_EVENT } from '../src/workflows/approval.js';
-import { getReport, publishReport, saveReportForApproval } from '../src/workflows/report-store.js';
+import {
+  getReport,
+  markReportAwaitingConfirmation,
+  publishReport,
+  saveReportForApproval,
+} from '../src/workflows/report-store.js';
 import { mergePages } from '../src/workflows/report-summary.js';
 import { FakeDirectory } from './fakes.js';
 
@@ -50,9 +57,13 @@ type ToolResult = {
 // The database context is built from the identity's company, exactly as src/server.ts builds
 // it from the verified token, so the outsider case really runs against another tenant.
 function handlersFor(identity: Identity, workflow: Workflow<ReportParams>) {
-  const handlers = new Map<string, (input: unknown) => Promise<ToolResult>>();
+  const handlers = new Map<string, (input: unknown, ctx?: ServerContext) => Promise<ToolResult>>();
   const server = {
-    registerTool(name: string, _config: unknown, handler: (input: unknown) => Promise<ToolResult>) {
+    registerTool(
+      name: string,
+      _config: unknown,
+      handler: (input: unknown, ctx?: ServerContext) => Promise<ToolResult>,
+    ) {
       handlers.set(name, handler);
     },
   } as unknown as McpServer;
@@ -75,6 +86,7 @@ async function call(
   workflow: Workflow<ReportParams>,
   name: string,
   input: unknown,
+  ctx?: ServerContext,
 ): Promise<ToolResult> {
   const handler = handlersFor(identity, workflow).get(name);
   assert.ok(handler, `${name} must be registered`);
@@ -87,8 +99,65 @@ async function call(
       settingsCache: undefined,
       userState,
     },
-    () => handler(input),
+    () => handler(input, ctx),
   );
+}
+
+// A client that declares the Tasks extension capability, which is what start_sales_report
+// reads before it answers with a task handle instead of a plain result.
+function tasksContext(): ServerContext {
+  return {
+    mcpReq: {
+      envelope: { clientCapabilities: { extensions: { [TASKS_EXTENSION]: {} } } },
+    },
+  } as unknown as ServerContext;
+}
+
+// The output schema get_report_status declares. The MCP runtime parses every tool's
+// structuredContent against it before it answers (validateToolOutput in the SDK), so a
+// value the schema does not allow fails the whole call with "Output validation error"
+// instead of returning a status. Parsing with that same schema here is that check.
+type SafeParser = { safeParse(value: unknown): { success: boolean; error?: unknown } };
+
+function outputSchemaFor(identity: Identity, workflow: Workflow<ReportParams>): SafeParser {
+  let outputSchema: SafeParser | undefined;
+  const server = {
+    registerTool(_name: string, config: { outputSchema?: SafeParser }, _handler: unknown) {
+      outputSchema = config.outputSchema;
+    },
+  } as unknown as McpServer;
+
+  registerGetReportStatus(
+    server,
+    identity,
+    { connectionString: databaseUrl!, orgId: identity.orgId },
+    workflow,
+  );
+  assert.ok(outputSchema, 'get_report_status must declare an output schema');
+  return outputSchema;
+}
+
+// The same check for start_sales_report: its task handle is validated against this schema
+// by the runtime, so the field names here are the ones a client actually receives.
+function startOutputSchemaFor(
+  identity: Identity,
+  workflow: Workflow<ReportParams>,
+): SafeParser {
+  let outputSchema: SafeParser | undefined;
+  const server = {
+    registerTool(_name: string, config: { outputSchema?: SafeParser }, _handler: unknown) {
+      outputSchema = config.outputSchema;
+    },
+  } as unknown as McpServer;
+
+  registerStartSalesReport(
+    server,
+    identity,
+    { connectionString: databaseUrl!, orgId: identity.orgId },
+    workflow,
+  );
+  assert.ok(outputSchema, 'start_sales_report must declare an output schema');
+  return outputSchema;
 }
 
 function fakeWorkflow(status: InstanceStatus['status'] = 'queued') {
@@ -152,6 +221,40 @@ test('start_sales_report creates one instance for the caller and returns its id'
   assert.equal(view.current_step, 'queued');
   assert.equal(view.error, null);
   assert.equal(view.finished, false);
+});
+
+test('a Tasks client gets a task handle with ttlMs and pollIntervalMs', async () => {
+  const { workflow, created } = fakeWorkflow('running');
+  const result = await call(ALICE, workflow, 'start_sales_report', { year: 2024 }, tasksContext());
+  assert.equal(result.isError, undefined);
+
+  // The handle the client polls with. ttlMs and pollIntervalMs are the spec's names, the
+  // same ones tasks/get returns; a client must not have to read two spellings.
+  const view = result.structuredContent as Record<string, unknown>;
+  assert.equal(view.resultType, 'task');
+  assert.equal(view.taskId, view.report_id);
+  assert.equal(view.ttlMs, TASK_TTL_MS);
+  assert.equal(view.pollIntervalMs, TASK_POLL_INTERVAL_MS);
+  assert.equal('ttl' in view, false, 'the handle must not carry the old field name');
+  assert.equal('pollInterval' in view, false, 'the handle must not carry the old field name');
+
+  // The CreateTaskResult fields alongside structuredContent use the same names.
+  const handle = result as unknown as Record<string, unknown>;
+  assert.equal(handle.ttlMs, TASK_TTL_MS);
+  assert.equal(handle.pollIntervalMs, TASK_POLL_INTERVAL_MS);
+
+  // The runtime parses structuredContent against the declared output schema before it
+  // answers, so this is the gate a real call passes through.
+  const parsed = startOutputSchemaFor(ALICE, workflow).safeParse(view);
+  assert.equal(
+    parsed.success,
+    true,
+    parsed.success ? '' : `output validation failed: ${String(parsed.error)}`,
+  );
+
+  // Still exactly one run, named by the id the tool returned.
+  assert.equal(created.length, 1);
+  assert.equal(created[0]?.id, view.report_id);
 });
 
 test('another member cannot read the run, but an admin of the same company can', async () => {
@@ -261,4 +364,50 @@ test('another company’s admin cannot approve this company’s report', async (
   assert.equal(result.isError, true);
   assert.match(result.content[0]?.text ?? '', /belongs to this company/i);
   assert.equal(events.length, 0);
+});
+
+test('a report waiting for confirmation is reported, not rejected by output validation', async () => {
+  const { workflow } = fakeWorkflow('waiting');
+  const started = (
+    await call(ALICE, workflow, 'start_sales_report', { year: 2024 })
+  ).structuredContent as { report_id: string };
+
+  // The run parked at the confirmation gate: the year holds more orders than one report
+  // can read, so the Workflow waits for the person who started it to confirm.
+  assert.equal(
+    await markReportAwaitingConfirmation(tenantCtx, {
+      reportId: started.report_id,
+      userId: ALICE.userId,
+      year: 2024,
+      ordersTotal: 150,
+    }),
+    true,
+  );
+
+  const result = await call(ALICE, workflow, 'get_report_status', { report_id: started.report_id });
+  assert.equal(result.isError, undefined, 'the status tool must answer normally');
+
+  const view = result.structuredContent as {
+    status: string;
+    finished: boolean;
+    orders_total: number;
+  };
+  assert.equal(view.status, 'awaiting_confirmation');
+  assert.equal(view.finished, false, 'the run can still continue, so it is not finished');
+  assert.equal(view.orders_total, 150);
+
+  // The regression itself: this status used to be missing from the output schema, so the
+  // runtime answered "Output validation error" instead of returning the status above.
+  const parsed = outputSchemaFor(ALICE, workflow).safeParse(result.structuredContent);
+  assert.equal(
+    parsed.success,
+    true,
+    parsed.success ? '' : `output validation failed: ${String(parsed.error)}`,
+  );
+
+  // The text says the size of the report and how to answer it.
+  const text = result.content[0]?.text ?? '';
+  assert.match(text, /waiting for your confirmation/i);
+  assert.match(text, /150 orders/);
+  assert.match(text, /confirm_report/);
 });

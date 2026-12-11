@@ -9,8 +9,8 @@
 	"d1_databases": [
 		{
 			"binding": "DB",
-			"database_name": "learn-mcp-step-07-auth",
-			"database_id": "4f23760b-6c79-48af-b16a-cbbb4c699b63",
+			"database_name": "learn-mcp-step-14-auth",
+			"database_id": "ea9455b8-902a-481b-8d6c-09bc17c0e016",
 			"migrations_dir": "migrations"
 		}
 	],
@@ -18,27 +18,25 @@
 	"kv_namespaces": [
 		{
 			"binding": "SETTINGS_CACHE",
-			"id": "9fe9d99df34c41a3b676c09327ae4413"
+			"id": "b013dbdd0fe04bcea2318c4b35623a2e"
 		}
 	],
 	// Production database access goes through Hyperdrive, using the least-privilege
 	// app_connector role. Shared tier uses HYPERDRIVE.
 	// Query caching is disabled: the cache key would not include the per-transaction
 	// tenant setting (book lesson 19.9).
-	// This step needs its own Hyperdrive config (learn-mcp-step-14-hd) pointed at the
+	// This step has its own Hyperdrive config (learn-mcp-step-14-hd) pointed at the
 	// step-14 Neon branch; `npm run check:deploy-target` fails if it and .dev.vars diverge.
-	// The account is at its Hyperdrive limit (10 configs), so a new one cannot be created
-	// here until an older step's config is retired. Until then this binding still references
-	// step-13's config (id below), which would point step-14 at step-13's database -- do
-	// not deploy step-14 until you create learn-mcp-step-14-hd on the step-14 branch and
-	// update this id to match.
+	// Step 14 lives in its own Cloudflare account because the account holding steps 1-13
+	// reached its resource limit, so its D1 database, KV namespace and Hyperdrive config
+	// were created here rather than reused from those steps.
 	// The dedicated tier uses its own ENTERPRISE_APP_DATABASE_URL secret (connector role)
 	// instead of a second binding.
 	// IDs are public; connection strings are stored by Cloudflare, not in this file.
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "0d41867120134ad5904e619d4fd1e176"
+			"id": "c670a0d4365f4421bb5ff4343bcb00d5"
 		}
 	],
 	// Workers AI binding for generating embeddings with bge-m3.
@@ -111,7 +109,7 @@
 		]
 	},
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-14.learn-mcp-step01.workers.dev"
+		"BETTER_AUTH_URL": "https://learn-mcp-step-14.learn-mcp-steps.workers.dev"
 	}
 	// Secrets (never put these here): BETTER_AUTH_SECRET and ENTERPRISE_APP_DATABASE_URL.
 	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.

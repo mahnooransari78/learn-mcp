@@ -26,6 +26,7 @@ export type ReportStatus =
   | "building"
   | "complete"
   | "awaiting_approval"
+  | "awaiting_confirmation"
   | "published"
   | "refused"
   | "expired"
@@ -170,6 +171,50 @@ export async function upsertReport(ctx: TenantContext, input: UpsertReportInput)
   });
 }
 
+// Marks a report as awaiting confirmation for a large order count. Only a report still
+// being built can move to awaiting_confirmation; a finished report is left alone.
+// Returns true when the row was updated, false when it was already in a terminal state.
+//
+// userId and year are bound as $3/$4 and MUST appear in the statement: an unused parameter
+// makes Postgres reject the query with "could not determine data type of parameter $3"
+// (42P18), which would break the Workflow's confirmation gate at runtime. The guard keeps
+// the update on the starter's own row, and the COALESCE only fills a year the row does not
+// have yet, so the resolved year of the run becomes visible to tasks/get.
+export async function markReportAwaitingConfirmation(
+  ctx: TenantContext,
+  input: {
+    reportId: string;
+    userId: string;
+    year: number | null;
+    ordersTotal: number;
+  },
+): Promise<boolean> {
+  const result = await forTenant(ctx, async (client) => {
+    const r = await client.query(
+      `UPDATE public.reports
+       SET status = 'awaiting_confirmation',
+           progress_step = $5,
+           orders_total = $6::int,
+           year = COALESCE(public.reports.year, $4::int),
+           reason = NULL,
+           updated_at = NOW()
+       WHERE org_id = $1 AND report_id = $2::uuid
+         AND user_id = $3
+         AND status NOT IN ('complete', 'published', 'awaiting_approval')`,
+      [
+        ctx.orgId,
+        input.reportId,
+        input.userId,
+        input.year,
+        `Awaiting confirmation: ${input.ordersTotal} orders exceed the ${MAX_ORDERS}-order limit for one report.`,
+        input.ordersTotal,
+      ],
+    );
+    return (r.rowCount ?? 0) > 0;
+  });
+  return result;
+}
+
 export interface ProgressInput {
   ordersDone: number;
   pagesDone: number;
@@ -285,6 +330,7 @@ export interface ReportRow {
   progress_step: string;
   orders_total: number;
   orders_done: number;
+  pages_done: number;
   summary: ReportSummary | null;
   reason: string | null;
   approved_by: string | null;
@@ -321,6 +367,7 @@ export async function getReport(
          progress_step,
          orders_total,
          orders_done,
+         pages_done,
          summary,
          reason,
          approved_by,

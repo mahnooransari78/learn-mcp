@@ -1,4 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { requestContext } from "../context";
 import type { TenantContext } from "../db/tenant";
@@ -7,6 +7,9 @@ import { MAX_SCHEDULE_AHEAD_MS, type ReportParams } from "../workflows/params";
 import { createQueuedReport, markReportStopped } from "../workflows/report-store";
 import { logDatabaseFailure, reportStoreFailureMessage, toolError } from "./errors";
 import { enforceWriteLimit } from "./write-limit";
+import { clientSupportsTasks } from "../tasks/register";
+import { TASK_POLL_INTERVAL_MS, TASK_TTL_MS } from "../tasks/store";
+import { widgetUri } from "../ui/widgets";
 
 // A calendar year and an optional scheduled start. The date is validated with the same
 // strict shape the Workflow uses: a value that only looks like a date would make the run
@@ -39,12 +42,21 @@ const OutputSchema = z.object({
   report_id: z
     .string()
     .describe("The run's ID. Keep it and pass it to get_report_status to follow the report."),
-  status: z.literal("queued").describe("The run is queued; the background steps start shortly."),
+  status: z
+    .enum(["queued", "working", "input_required", "completed", "failed", "cancelled"])
+    .describe("The report/task status."),
   year: z
     .number()
     .int()
     .nullable()
     .describe("The year requested, or null when the run will choose the latest year with orders."),
+  // Task fields, present only when the client supports the MCP Tasks extension.
+  taskId: z.string().optional().describe("The task handle, present when the client supports Tasks."),
+  resultType: z.literal("task").optional().describe("Present when the result is a task."),
+  ttlMs: z.number().optional().describe("Milliseconds until the task handle expires."),
+  createdAt: z.string().optional().describe("ISO 8601 timestamp when the task was created."),
+  lastUpdatedAt: z.string().optional().describe("ISO 8601 timestamp when the task was last updated."),
+  pollIntervalMs: z.number().optional().describe("Suggested polling interval in milliseconds."),
 });
 
 export function registerStartSalesReport(
@@ -77,7 +89,7 @@ export function registerStartSalesReport(
         openWorldHint: false,
       },
     },
-    async (input) => {
+    async (input, ctx?: ServerContext) => {
       // Check the schedule before the write limit: a bad date must not use up a write, and
       // a date beyond the Workflows sleep limit must not create a run that will fail.
       if (input.start_at !== undefined) {
@@ -156,7 +168,7 @@ export function registerStartSalesReport(
           : "for the most recent year that has orders";
       const when = input.start_at !== undefined ? ` It is scheduled to start at ${input.start_at}.` : "";
 
-      return {
+      const baseResult: CallToolResult = {
         content: [
           {
             type: "text" as const,
@@ -173,6 +185,41 @@ export function registerStartSalesReport(
           year,
         },
       };
+
+      // When the client supports the Tasks extension, return a task handle instead of
+      // a plain result. The task ID is the Workflow instance ID (report_id), so the
+      // client can poll tasks/get with it. Clients without Tasks support get the plain
+      // result and use get_report_status instead.
+      if (ctx && clientSupportsTasks(ctx)) {
+        const now = new Date().toISOString();
+        // ttlMs and pollIntervalMs are the spec's field names for a task handle (the same
+        // ones tasks/get returns), so a client can read the polling hints from either call.
+        const taskStructuredContent = {
+          report_id: reportId,
+          status: "working" as const,
+          year,
+          taskId: reportId,
+          resultType: "task" as const,
+          ttlMs: TASK_TTL_MS,
+          createdAt: now,
+          lastUpdatedAt: now,
+          pollIntervalMs: TASK_POLL_INTERVAL_MS,
+        };
+        return {
+          content: baseResult.content,
+          structuredContent: taskStructuredContent,
+          resultType: "task" as const,
+          taskId: reportId,
+          status: "working",
+          ttlMs: TASK_TTL_MS,
+          createdAt: now,
+          lastUpdatedAt: now,
+          pollIntervalMs: TASK_POLL_INTERVAL_MS,
+          _meta: { ui: { resourceUri: widgetUri("task-status") } },
+        } as CallToolResult;
+      }
+
+      return baseResult;
     },
   );
 }
