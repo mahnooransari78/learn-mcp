@@ -1,0 +1,43 @@
+/**
+ * Number and date formatting for the widgets.
+ *
+ * The tools return money as decimal strings, so the widget never does floating
+ * point maths on a price it only displays. `toLocaleString(undefined, ...)` uses
+ * the browser's locale, which follows the host conversation.
+ */
+
+/** Formats a decimal string like "1234.50" as "1,234.50". */
+export function formatAmount(value: string, locale?: string): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return value;
+
+  return amount.toLocaleString(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** Formats a "YYYY-MM-DD" date as a short date, e.g. "Mar 3, 2025". */
+export function formatDate(value: string, locale?: string): string {
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return value;
+
+  return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** Formats a "YYYY-MM" month key as a short month and year, e.g. "Jan 2025". */
+export function formatMonth(value: string, locale?: string): string {
+  const [year, month] = value.split("-").map(Number);
+  if (!year || !month) return value;
+
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(locale, {
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}

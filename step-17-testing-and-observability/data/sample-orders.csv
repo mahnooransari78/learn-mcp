@@ -1,0 +1,7 @@
+source_ref,customer_email,order_date,product_name,quantity
+SO-1001,alice@example.com,2026-11-02,Laptop,1
+SO-1001,alice@example.com,2026-11-02,Mouse,2
+SO-1002,bob@example.com,2026-11-03,Desk Chair,1
+SO-1003,carol@example.com,2026-11-04,Coffee Maker,1
+SO-1004,nobody@example.com,2026-11-05,Keyboard,1
+SO-1005,david@example.com,2026-11-06,Hoverboard,1

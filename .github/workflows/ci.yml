@@ -1,0 +1,43 @@
+name: CI
+
+# Runs on every push (and on pull requests) without any repository secrets.
+# The step 17 tests that need a Neon database are not run here: they need
+# APP_DATABASE_URL / DATABASE_URL, which are local secrets. The Worker test suite,
+# the type checker and the architecture guard run fully offline.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, tests and architecture
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Offline node tests (no database needed)
+        run: npm run test:offline
+
+      - name: Worker tests
+        run: npm run test:worker
+
+      - name: Architecture checks
+        run: bash scripts/check-architecture.sh
