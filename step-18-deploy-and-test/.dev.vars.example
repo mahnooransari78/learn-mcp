@@ -1,0 +1,61 @@
+# Copy this file to .dev.vars for local development. .dev.vars is ignored by git.
+# Never put real values in this example file.
+#
+# Staging and production do not read .dev.vars. Their secrets live in the CI/CD
+# environment secrets for each GitHub Environment (see .github/workflows/ci.yml), and
+# the local pre-deploy check reads the mode's Neon host from .dev.vars.staging or
+# .dev.vars.production when present (both ignored by git).
+
+# Local development uses the step-18 Neon branch, never production.
+# The shared tier is reached through Hyperdrive in production. The enterprise tier
+# uses ENTERPRISE_APP_DATABASE_URL as a deployed secret; for now it points at the same
+# step-18 branch with the connector role, so earlier steps stay untouched.
+
+# Shared-tier database (owner: migrations/seeding only; connector: Worker/tests).
+DATABASE_URL=postgresql://neondb_owner:password@step-18-host.neon.tech/neondb?sslmode=require
+APP_DATABASE_URL=postgresql://app_connector:password@step-18-host.neon.tech/neondb?sslmode=require
+
+# Dedicated/enterprise-tier database. step 18 has no separate enterprise branch yet,
+# so it uses the step-18 branch with the connector role. Replace these when one exists.
+ENTERPRISE_DATABASE_URL=postgresql://neondb_owner:password@step-18-host.neon.tech/neondb?sslmode=require
+ENTERPRISE_APP_DATABASE_URL=postgresql://app_connector:password@step-18-host.neon.tech/neondb?sslmode=require
+
+# Use a long random string. Generate one with: openssl rand -base64 48
+# Step 18 has its own auth D1 database in every environment, so its value no longer has to
+# match step 16. Use a different value for staging and production (set in CI secrets).
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+
+# Signs the sealed confirmation state for destructive tools. At least
+# 32 random characters; a different value from BETTER_AUTH_SECRET, so rotating one does not
+# affect the other. Generate one with:  openssl rand -base64 48
+# When it is missing or short, every destructive tool refuses to run.
+MCP_CONFIRMATION_SECRET=replace-with-another-long-random-string
+
+# The origin of the Worker, with no path and no trailing slash.
+# Local: http://localhost:8787. Deployed: https://learn-mcp-step-18.learn-mcp-steps.workers.dev
+BETTER_AUTH_URL=http://localhost:8787
+
+# Embeddings mode: "test" (deterministic, no network) or "production" (real Workers AI)
+# The passages on the branch are stored as real bge-m3 vectors, so semantic-search tests
+# must run in "production" mode: test/search-isolation.test.ts passes its own Workers AI
+# stub, and switching to "test" would compare two different vector spaces.
+EMBEDDINGS_MODE=production
+
+# Tool-selection evals (`npm run evals`). Never commit this file: .dev.vars is ignored.
+# The run costs a little: one Claude API request per choice case plus one per connector
+# case, and the connector cases spend Workers AI when they call search_sales_policy or
+# find_products. The script prints token usage at the end.
+#
+# ANTHROPIC_API_KEY comes from console.anthropic.com. EVAL_MCP_URL is the deployed step-18
+# /mcp endpoint. EVAL_MCP_TOKEN is an OAuth access token for that server: run
+# `npx @modelcontextprotocol/inspector`, connect to the URL, open Auth Settings, use the
+# Quick OAuth Flow, and copy the access_token. Tokens expire; repeat the flow when the
+# script says the token is refused.
+ANTHROPIC_API_KEY=sk-ant-replace-me
+EVAL_MCP_URL=https://learn-mcp-step-18.learn-mcp-steps.workers.dev/mcp
+EVAL_MCP_TOKEN=replace-with-an-oauth-access-token
+# Optional. Pick a model your key can use. The default is claude-sonnet-4-6.
+# EVAL_MODEL=claude-sonnet-4-6
+# EVAL_API_VERSION=2026-10-21
+# EVAL_MAX_TOKENS=1024
+# EVAL_DELAY_MS=0

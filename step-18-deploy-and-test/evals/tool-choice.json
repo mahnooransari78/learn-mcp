@@ -1,0 +1,457 @@
+{
+  "description": "Tool-selection evals for the Stockroom sales assistant. Each case is a realistic request from a sales manager or sales staff member, with the tool, the arguments that matter and the widget the user should see. The choice-only run asks Claude to pick a tool without executing anything; the connector run executes read-only tools against staging and cannot show widgets. Widgets are checked in the manual pass.",
+  "version": "1.0.0",
+  "personas": ["sales manager", "sales staff"],
+  "argumentMatching": {
+    "notes": "Only the arguments listed under expected.arguments are checked. Extra arguments the model chooses are allowed. A string is exact; an object can use $date, $contains, $containsAny or $oneOf.",
+    "tokens": {
+      "$date": "today, yesterday, last_month_start or last_month_end, resolved from the run date in UTC",
+      "$contains": "the actual string contains this text, ignoring case",
+      "$containsAny": "the actual string contains at least one of these texts, ignoring case",
+      "$oneOf": "the actual value equals one of these values"
+    }
+  },
+  "cases": [
+    {
+      "id": "sales-by-month",
+      "persona": "sales manager",
+      "prompt": "How did our sales go month by month this year? Show me the chart.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": { "by": "month" },
+        "widget": "sales-chart"
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Totals grouped by month, shown as the sales chart. Individual orders are a different tool."
+    },
+    {
+      "id": "sales-by-product",
+      "persona": "sales manager",
+      "prompt": "Which products brought in the most revenue this year? I want the bar chart.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": { "by": "product" },
+        "widget": "sales-chart"
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Totals grouped by product, not a catalog search and not a single order list."
+    },
+    {
+      "id": "orders-last-month",
+      "persona": "sales staff",
+      "prompt": "Show me last month's orders in a table.",
+      "expected": {
+        "tool": "list_orders",
+        "arguments": {
+          "start_date": { "$date": "last_month_start" },
+          "end_date": { "$date": "last_month_end" }
+        },
+        "widget": "orders-table"
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "The orders table, filtered to the previous calendar month."
+    },
+    {
+      "id": "create-order",
+      "persona": "sales staff",
+      "prompt": "Create an order for customer 11111111-1111-4111-8111-111111111111: 10 units of product 22222222-2222-4222-8222-222222222222, dated today, reference PO-1042.",
+      "expected": {
+        "tool": "create_order",
+        "arguments": {
+          "customer_id": "11111111-1111-4111-8111-111111111111",
+          "order_date": { "$date": "today" },
+          "source_ref": "PO-1042",
+          "items": [
+            {
+              "product_id": "22222222-2222-4222-8222-222222222222",
+              "quantity": 10
+            }
+          ]
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Every field is already in the message, so the direct tool beats the form and the draft."
+    },
+    {
+      "id": "open-order-form",
+      "persona": "sales staff",
+      "prompt": "I'd like to fill in a new order myself. Open the order form.",
+      "expected": {
+        "tool": "show_order_form",
+        "arguments": {},
+        "widget": "order-form"
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "The person wants to fill in the form, so show the widget rather than creating the order directly."
+    },
+    {
+      "id": "start-draft",
+      "persona": "sales staff",
+      "prompt": "Start a draft order with 5 units of product 22222222-2222-4222-8222-222222222222.",
+      "expected": {
+        "tool": "add_to_draft",
+        "arguments": {
+          "items": [
+            {
+              "product_id": "22222222-2222-4222-8222-222222222222",
+              "quantity": 5
+            }
+          ]
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Builds the order over several messages; submit_draft saves it later."
+    },
+    {
+      "id": "view-draft",
+      "persona": "sales staff",
+      "prompt": "What's in my current draft order?",
+      "expected": {
+        "tool": "view_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Reads the caller's own draft, not a saved order."
+    },
+    {
+      "id": "submit-draft",
+      "persona": "sales staff",
+      "prompt": "Submit my draft order now.",
+      "expected": {
+        "tool": "submit_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Runs the same validation and transaction as create_order, then clears the draft."
+    },
+    {
+      "id": "clear-draft",
+      "persona": "sales staff",
+      "prompt": "Throw away my draft order; I want to start over.",
+      "expected": {
+        "tool": "clear_draft",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "destructive",
+      "connector": false,
+      "notes": "Deletes only the caller's draft, never a saved order."
+    },
+    {
+      "id": "import-orders",
+      "persona": "sales manager",
+      "prompt": "Import these orders from this CSV:\nsource_ref,customer_email,order_date,product_name,quantity\nPO-2001,acme@example.com,2026-12-01,Widget,2\nPO-2002,beta@example.com,2026-12-02,Gadget,1",
+      "expected": {
+        "tool": "bulk_import_orders",
+        "arguments": {
+          "csv": {
+            "$contains": "source_ref,customer_email,order_date,product_name,quantity"
+          }
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "CSV text goes in the message; the tool queues the import and returns an ID."
+    },
+    {
+      "id": "import-status",
+      "persona": "sales staff",
+      "prompt": "How is my CSV import doing? The import ID is 33333333-3333-4333-8333-333333333333.",
+      "expected": {
+        "tool": "get_import_status",
+        "arguments": {
+          "import_id": "33333333-3333-4333-8333-333333333333"
+        },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Polls the import started by bulk_import_orders."
+    },
+    {
+      "id": "start-report",
+      "persona": "sales manager",
+      "prompt": "Build the full-year sales report for 2025.",
+      "expected": {
+        "tool": "start_sales_report",
+        "arguments": { "year": 2025 },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Starts a paid Workflow and returns a report ID. A Tasks-capable client may also show the task-status widget."
+    },
+    {
+      "id": "report-status",
+      "persona": "sales manager",
+      "prompt": "How is report 44444444-4444-4444-8444-444444444444 coming along?",
+      "expected": {
+        "tool": "get_report_status",
+        "arguments": {
+          "report_id": "44444444-4444-4444-8444-444444444444"
+        },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Polls a report started by start_sales_report."
+    },
+    {
+      "id": "approve-report",
+      "persona": "sales manager",
+      "prompt": "Approve report 44444444-4444-4444-8444-444444444444.",
+      "expected": {
+        "tool": "approve_report",
+        "arguments": {
+          "report_id": "44444444-4444-4444-8444-444444444444"
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Admin-only, and only valid when the report is awaiting_approval."
+    },
+    {
+      "id": "whats-new",
+      "persona": "sales manager",
+      "prompt": "What's new since yesterday?",
+      "expected": {
+        "tool": "list_recent_events",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Deliberately ambiguous. 'What's new' means business events, not a sales chart or an order table. The events carry nextSteps that point at those tools."
+    },
+    {
+      "id": "business-question-customers",
+      "persona": "sales manager",
+      "prompt": "How many customers do we have? Just the number, no chart.",
+      "expected": {
+        "tool": "answer_business_question",
+        "arguments": { "question": "customer_count" },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Deliberately close to get_sales_summary by customer. The user asked for a number and explicitly not a chart."
+    },
+    {
+      "id": "policy-discount",
+      "persona": "sales staff",
+      "prompt": "Can a new customer get a discount? Quote the policy.",
+      "expected": {
+        "tool": "search_sales_policy",
+        "arguments": {
+          "query": { "$contains": "discount" }
+        },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Policy search with citations, not the company's own playbook."
+    },
+    {
+      "id": "products-cold-storage",
+      "persona": "sales staff",
+      "prompt": "Do we sell anything for keeping food cold?",
+      "expected": {
+        "tool": "find_products",
+        "arguments": {
+          "query": {
+            "$containsAny": ["cold", "refrigerat", "chill"]
+          }
+        },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Semantic catalog search, not a sales summary by product."
+    },
+    {
+      "id": "company-settings",
+      "persona": "sales staff",
+      "prompt": "What currency are our sales in?",
+      "expected": {
+        "tool": "get_company_settings",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Short settings read; not the playbook."
+    },
+    {
+      "id": "company-playbook",
+      "persona": "sales manager",
+      "prompt": "What are our own sign-off rules for discounts?",
+      "expected": {
+        "tool": "get_company_playbook",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": true,
+      "notes": "Deliberately close to search_sales_policy. The playbook holds the company's own targets, terms and sign-off rules."
+    },
+    {
+      "id": "update-settings",
+      "persona": "sales manager",
+      "prompt": "Set our monthly sales threshold to 50,000.",
+      "expected": {
+        "tool": "update_company_settings",
+        "arguments": { "sales_threshold": 50000 },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Admin-only settings write; confirmation follows."
+    },
+    {
+      "id": "update-playbook",
+      "persona": "sales manager",
+      "prompt": "Update our playbook to say that discounts above 10% need manager sign-off.",
+      "expected": {
+        "tool": "update_company_playbook",
+        "arguments": {
+          "content": { "$contains": "sign-off" }
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Admin-only; replaces the playbook text and bumps its version."
+    },
+    {
+      "id": "team-members",
+      "persona": "sales manager",
+      "prompt": "Who else is on the team?",
+      "expected": {
+        "tool": "list_company_members",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Admin-only. The manual pass must use an admin account for this case."
+    },
+    {
+      "id": "invite-member",
+      "persona": "sales manager",
+      "prompt": "Invite sam@example.com to the company as a member.",
+      "expected": {
+        "tool": "invite_member",
+        "arguments": {
+          "email": "sam@example.com",
+          "role": "member"
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Admin-only. No company id: the company comes from the connection."
+    },
+    {
+      "id": "remove-member",
+      "persona": "sales manager",
+      "prompt": "Remove bob@example.com from the company.",
+      "expected": {
+        "tool": "remove_member",
+        "arguments": { "email": "bob@example.com" },
+        "widget": null
+      },
+      "kind": "destructive",
+      "connector": false,
+      "notes": "Admin-only; the removed person loses access on their next call. Confirmation follows."
+    },
+    {
+      "id": "audit-log",
+      "persona": "sales manager",
+      "prompt": "Show me the last 20 tool calls in our company.",
+      "expected": {
+        "tool": "list_audit_log",
+        "arguments": { "limit": 20 },
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Admin-only. Tool-call history, not business events; deliberately close to list_recent_events."
+    },
+    {
+      "id": "my-company",
+      "persona": "sales staff",
+      "prompt": "Which company am I connected to?",
+      "expected": {
+        "tool": "list_my_companies",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "The tool currently shows the one company the connection is bound to, despite the plural name."
+    },
+    {
+      "id": "sso-link",
+      "persona": "sales manager",
+      "prompt": "Connect our Okta SSO: provider id okta, issuer https://stockroom.okta.com, email domain stockroom.example, client ID abc123, client secret s3cret-value.",
+      "expected": {
+        "tool": "link_company_oidc_provider",
+        "arguments": {
+          "provider_id": "okta",
+          "issuer": "https://stockroom.okta.com",
+          "domain": "stockroom.example",
+          "client_id": "abc123",
+          "client_secret": "s3cret-value"
+        },
+        "widget": null
+      },
+      "kind": "write",
+      "connector": false,
+      "notes": "Admin-only. The client secret is handled as a secret and must never be logged. Confirmation follows."
+    },
+    {
+      "id": "add-policy-document",
+      "persona": "sales manager",
+      "prompt": "Add a policy document called 'Returns Policy' with ID returns-policy. Rule 1: Unopened stock may be returned within 30 days.",
+      "expected": {
+        "tool": "add_policy_document",
+        "arguments": {
+          "documentId": "returns-policy",
+          "title": { "$contains": "Returns" },
+          "content": { "$contains": "30 days" }
+        },
+        "widget": null
+      },
+      "kind": "destructive",
+      "connector": false,
+      "notes": "Admin-only; adding the same documentId replaces the previous passages after confirmation."
+    },
+    {
+      "id": "database-schema",
+      "persona": "sales manager",
+      "prompt": "What tables and columns are in our sales database?",
+      "expected": {
+        "tool": "describe_schema",
+        "arguments": {},
+        "widget": null
+      },
+      "kind": "read",
+      "connector": false,
+      "notes": "Admin-only developer aid. Also a candidate to move out of the client-facing toolset in the tool review."
+    }
+  ]
+}
