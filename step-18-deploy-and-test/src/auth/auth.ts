@@ -140,8 +140,9 @@ export function createAuth(config: AuthConfig, db: D1Database) {
         scopes: CHALLENGE_SCOPES,
 
         // Step 1 of the plan: hardened dynamic registration. See the hook above for the
-        // callback allowlist, and the rate limit above. Clients that register get only the
-        // scopes they need.
+        // callback allowlist, and the rate limit above. Registered clients are allowed all
+        // configured challenge scopes; the authorization request, the person's consent and the
+        // per-tool scope checks still bound what a token can do.
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultScopes: CHALLENGE_SCOPES,

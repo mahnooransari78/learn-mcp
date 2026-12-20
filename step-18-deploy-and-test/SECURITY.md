@@ -1,7 +1,8 @@
-# Security threat model: Stockroom sales assistant (step 16)
+# Security threat model: Stockroom sales assistant (step 18)
 
-This is the threat model for the MCP server in `step-16-security-hardening/`, written before any
-hardening code changes, as the second task of step 16 asks. It follows the two documents the step
+This is the threat model for the MCP server in `step-18-deploy-and-test/`. It was first written in
+`step-16-security-hardening/` before any hardening code changes, as the second task of step 16 asks,
+and is carried forward and kept current for this step. It follows the two documents the step
 links:
 
 - [MCP security best practices](https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices)
@@ -106,9 +107,9 @@ Every way an attacker can reach code or data.
 | `/api/auth/*`, `/.well-known/*` | Anonymous internet | Better Auth: sign-up, sign-in, OAuth authorize/token/register, discovery, JWKS |
 | `/sign-in`, `/sign-out`, `/select-company`, `/consent` | Anonymous (browser) | Server-rendered pages with nonce CSP |
 | `/` | Anonymous | Static text |
-| Queue consumer `order-imports-step-16` | Cloudflare only | Treats body as untrusted anyway |
-| Queue consumer `events-step-16` | Cloudflare only | Treats body as untrusted anyway |
-| Workflow `sales-report-step-16` | Started by tool or CLI | Parameters re-validated; can also be started out of band |
+| Queue consumer `order-imports-step-18` | Cloudflare only | Treats body as untrusted anyway |
+| Queue consumer `events-step-18` | Cloudflare only | Treats body as untrusted anyway |
+| Workflow `sales-report-step-18` | Started by tool or CLI | Parameters re-validated; can also be started out of band |
 | Cron / alarms | None defined today | No scheduled trigger is configured |
 | Durable Object `UserState` | Only via the Worker binding | Addressed by tenant-built name |
 
@@ -152,8 +153,8 @@ Every way an attacker can reach code or data.
 | **Mix-up attack** | A client is tricked into sending a code to the wrong authorization server | One authorization server; audience-bound tokens; `resource` set to this server's `/mcp` | Present |
 | **Localhost redirect impersonation** | A malicious local app claims a loopback callback | Loopback callbacks are accepted **only** when the Worker itself runs on localhost | Present |
 | **Scope minimization** | A token grants more than the task needs | Three task scopes (`sales:read`, `sales:write`, `admin:members`) enforced per tool; a token with the wrong scope gets a 403 `insufficient_scope` before the tool runs; role checks stay as the second guard | Present |
-| **Authorization server abuse** | Mass client registration or token requests | Better Auth rate limits: register 10/h, authorize 100/h, token 50/h, sign-in 10/min | Present |
-| **CIMD trust** | Trusting a client metadata document blindly | Dynamic registration (not CIMD) with a pinned callback allowlist, so the risky part is closed | Present (different mechanism) |
+| **Authorization server abuse** | Mass client registration or token requests | Better Auth rate limits per IP: register 10/h, authorize 100/h, token 50/h, sign-in 10/min | Present |
+| **CIMD trust** | Trusting a client metadata document blindly | CIMD is not implemented, enabled or advertised and is deferred; no client metadata document is fetched or trusted. Clients register through dynamic client registration with a pinned callback allowlist | Present (DCR only; CIMD unsupported) |
 
 ---
 
@@ -304,11 +305,12 @@ change one with `wrangler secret put` and redeploy. Rotating `BETTER_AUTH_SECRET
 out, and rotating `MCP_CONFIRMATION_SECRET` invalidates every confirmation already issued (they are
 refused as invalid or expired), so a person who was mid-confirmation simply asks again and no
 destructive action can run on state signed with the old key. Every Worker that uses the same D1 auth
-database (steps 14, 15 and 16 here) must use the same `BETTER_AUTH_SECRET`, and it must match the key
-that encrypted the shared `jwks` row. To rotate it, set the new value on steps 14, 15 and 16 in one
-window and delete the `jwks` rows in D1, so the `jwt()` plugin mints a new key pair that all three
-Workers sign with; rotating one Worker alone breaks that Worker's token endpoint. Rotate all three
-together, or not at all.
+database (steps 14, 15 and 16) must use the same `BETTER_AUTH_SECRET`, and it must match the key
+that encrypted their shared `jwks` row; step 18 has its own auth D1 database and rotates
+independently. For the shared group, set the new value on steps 14, 15 and 16 in one window and
+delete the `jwks` rows in D1, so the `jwt()` plugin mints a new key pair that all three Workers sign
+with; rotating one Worker alone breaks that Worker's token endpoint. Rotate all three together, or
+not at all.
 
 **Still accepted.** A live access token is honoured until it expires (1 hour). The session and
 refresh token can be revoked, but revocation does not shorten a token already in a client's
@@ -472,7 +474,7 @@ allowance or driving up cost. A very large report or import can also consume Que
   query text (1,000 and 500 characters), `find_products` returns at most 50 rows, `embed_products`
   embeds at most 1,000 products per call, and every date must be an existing day (`2025-02-30` is
   refused before a query runs).
-- Auth endpoints have their own rate limits.
+- Auth endpoints have their own per-IP rate limits (see R11).
 
 **Gaps.**
 - No per-company daily AI budget or quota: the limits are per user per minute, so a company with
@@ -598,24 +600,34 @@ asserts it appears as `&lt;img…`, never as an element.
 redirect.
 
 **Existing controls.**
+- CIMD is not implemented, enabled or advertised, and is deferred. Authorization-server discovery
+  publishes `registration_endpoint` for dynamic client registration and does not publish
+  `client_id_metadata_document_supported`.
 - Dynamic registration is refused unless every redirect URI is a known Claude/ChatGPT callback, or
   (local dev only) a loopback URI with no credentials or fragment.
 - ChatGPT's per-connector callback is matched by prefix plus a strict id pattern.
 - `resource` is this server, so tokens are audience-bound.
 - Consent page shows the callback host via `URL.host`, not the raw string.
-- Registration and token endpoints are rate limited.
+- Registration, authorization, token and email sign-in endpoints are rate limited per IP: register
+  10/hour, authorize 100/hour, token 50/hour, sign-in 10/minute.
 
 **Gaps.**
 - The allowlist is hard-coded; adding a new client means a code change. That is a deliberate
   trade-off, not a gap to widen casually.
-- `test/auth-gate.test.ts` already pins the allowlist (accepted and refused callbacks, and the
-  loopback rule), so this risk needs no separate new file in prompt 7; revisit it when a client changes
-  its callback URL.
+- Dynamic registration allows all configured challenge scopes
+  (`clientRegistrationDefaultScopes: CHALLENGE_SCOPES`); it does not give each client a narrower
+  per-client scope subset. What a token can do is still bounded by the authorization request, the
+  person's consent and the per-tool scope checks. Per-client scope tuning is out of scope (section 8).
 
-**Remaining work (prompt 7).** None beyond keeping the allowlist test green when a client changes its
-callback. `test/auth-gate.test.ts` is the proof for this risk: it drives the real registration route
-and pins the accepted and refused callbacks, the loopback rule, the tenant-id patterns and the
-canonical keys; `test/scopes.worker.test.ts` proves the missing-token and unforgeable-token 401s.
+**Proved by** `test/oauth-hardening.worker.test.ts`: through the real app and real D1 it checks the
+discovery metadata, drives `POST /api/auth/oauth2/register` for accepted callbacks and refused
+disallowed, empty, malformed, non-string and mixed redirect URI lists (including the
+loopback-only-on-localhost rule), and verifies each per-IP limit engages on repeated calls from one
+IP while another IP still gets through: registration (10/hour, refused attempts included),
+authorization (100/hour), token (50/hour) and email sign-in (10/minute).
+`test/auth-gate.test.ts` pins the pure callback allowlist and loopback predicate and the
+tenant-id/tenant-key helpers; `test/scopes.worker.test.ts` proves the missing-token and
+unforgeable-token 401s.
 
 ---
 
@@ -824,18 +836,22 @@ decrypt private key" until the `jwks` row is re-minted (as the row above says: d
 same window). To rotate for all three, set the new value on 14, 15 and 16 in the same window, then
 delete the `jwks` row; every client authorises again. To rotate one step on its own, give it its own
 auth database. Never copy a `.dev.vars` value between steps without checking which value the shared
-`jwks` row was created with.
+`jwks` row was created with. Step 18 has its own auth D1 database, so its `jwks` row and
+`BETTER_AUTH_SECRET` are independent of steps 14, 15 and 16 and rotate on their own.
 
-**Not exercised live.** The delete-and-re-mint rotation has not been performed against the deployed
-Workers, so treat it as the documented procedure rather than an observed run. It rests on the
-`jwt()` plugin's signing-key code: with no usable `jwks` row it mints a new key pair (`createJwk`),
-and the guard then rejects every token signed with the old key. What was exercised against a running
-Worker is the failure it avoids: a Worker whose `BETTER_AUTH_SECRET` differs from the one that
-encrypted the shared row cannot decrypt the private key, and its `/api/auth/oauth2/token` answers
-`500` with "Failed to decrypt private key" until the row is re-minted. The `jwks` table currently
-holds a single `EdDSA` row. Pointing step 16 at step 14's secret gave a working token exchange, but
-step 15's deployed value has not been tested, so read the three Workers as *required* to use the
-same secret, not confirmed to.
+**Not exercised live.** Neither the delete-and-re-mint rotation nor the repair (deleting a row that
+cannot be decrypted under the current secret so the plugin can mint a new one) has been performed
+against the deployed Workers, so treat them as documented procedures rather than observed runs.
+They rest on the `jwt()` plugin's signing-key code: when there is no `jwks` row it mints a new key
+pair (`createJwk`), and the guard then rejects every token signed with the old key. An existing row
+encrypted under a different secret is not replaced automatically: the plugin fails with "Failed to
+decrypt private key" until that row is deleted so the plugin mints a new one. What was exercised
+against a running Worker is that failure: a Worker whose `BETTER_AUTH_SECRET` differs from the one
+that encrypted the shared row cannot decrypt the private key, and its `/api/auth/oauth2/token`
+answers `500` with "Failed to decrypt private key" until the row is re-minted. The `jwks` table
+currently holds a single `EdDSA` row. Pointing step 16 at step 14's secret gave a working token
+exchange, but step 15's deployed value has not been tested, so read the three Workers as *required*
+to use the same secret, not confirmed to.
 
 **After a leak, in order.** (1) Rotate at the source so the old value stops working. (2) Update every
 consumer of it: `.dev.vars`, the Hyperdrive config, or the Worker secret. (3) Deploy or sync so no
@@ -854,9 +870,10 @@ rotate it rather than reasoning about whether it was.
 
 ---
 
-## 10. Gaps to close in the rest of step 16
+## 10. Step 16 hardening gaps and their status
 
-In the order the step's prompts address them:
+These were the hardening prompts in step 16, carried forward into step 18. In the order the prompts
+addressed them:
 
 1. ~~**Tokens and permissions (prompt 3).**~~ Done: per-tool scopes, explicit 401/403 with
    `insufficient_scope`, and tests that a wrong-scope token and an unforgeable/missing token are
@@ -897,8 +914,9 @@ In the order the step's prompts address them:
    job, and no SSO issuer allowlist (R7, R9, R13, R14).
 6. ~~**Proof (prompt 7).**~~ Done: every risk R1–R16 has a fix recorded in place and at least one
    named test in the proof register (section 11), and `test/security-risk-register.test.ts` keeps
-   that register honest. `npm test` passed on 2026-12-13; `test/security-risk-register.test.ts`
-   and `test/secret-hygiene.test.ts` were re-run on 2026-12-14.
+   that register honest. In step 16, `npm test` passed on 2026-12-13, and
+   `test/security-risk-register.test.ts` and `test/secret-hygiene.test.ts` were re-run on
+   2026-12-14; step 18 added the OAuth route tests and updated the register.
 
 ---
 
@@ -921,7 +939,7 @@ file that does not exist, or a file with no test case fails the suite.
 | R8 | Errors reach a log or a model only through `safeErrorMessage`/`safeErrorDetails`; admin tools log safe identifiers; the audit table stores no arguments or output; event payloads omit contact detail; schema discovery is admin-only | `test/secret-hygiene.test.ts`, `test/audit-log.test.ts`, `test/scopes.worker.test.ts` |
 | R9 | Admin-only, confirmed, and the issuer and discovery endpoint must pass the URL policy; failures log no provider message or client secret. An issuer allowlist and domain proof remain out of scope | `test/sso-url-safety.test.ts` |
 | R10 | React widgets, no dangerous HTML APIs, every free-text value through `displayText()`; a hostile name renders as text | `test/injection.test.ts` |
-| R11 | Dynamic registration accepts only the Claude/ChatGPT callbacks (loopback only in local dev); tokens are audience-bound; the client sees the callback host; auth endpoints are rate limited | `test/auth-gate.test.ts`, `test/scopes.worker.test.ts` |
+| R11 | CIMD is not implemented or advertised and is deferred; dynamic registration accepts only the Claude/ChatGPT callbacks (loopback only in local dev) and grants the configured challenge scopes; tokens are audience-bound; the client sees the callback host; register, authorize, token and email sign-in endpoints are rate limited per IP | `test/oauth-hardening.worker.test.ts`, `test/auth-gate.test.ts`, `test/scopes.worker.test.ts` |
 | R12 | The consumer re-validates the body against the catalog and the event id against its company, re-checks membership, writes idempotently, and puts repeated failures on the dead-letter queue | `test/events-catalog.test.ts`, `test/events-consumer.test.ts`, `test/events-webhook.test.ts` |
 | R13 | A subscription lives in the caller's own Durable Object under a tenant-built name, the company index holds no secret, payloads omit contact and line detail, delivery is signed, TTLs bound subscriptions, and `events/*` spends the caller's budget | `test/events-register.test.ts`, `test/events-webhook.test.ts`, `test/events-consumer.test.ts` |
 | R14 | An append-only, RLS-protected `audit_log` with company, user, request id, tool, time, outcome and duration; admins read only their company; a failed insert never turns a working tool call into an error | `test/audit-log.test.ts` |
@@ -932,6 +950,8 @@ file that does not exist, or a file with no test case fails the suite.
 
 ## 12. Review log
 
+Entries dated before 2026-12-20 were inherited from the step 16 version of this document.
+
 | Date | Change |
 | --- | --- |
 | 2026-12-12 | Initial threat model written from a full review of the server; no code changes. |
@@ -941,3 +961,4 @@ file that does not exist, or a file with no test case fails the suite.
 | 2026-12-13 | Prompt 6: per-user read (120/min) and AI (30/min) windows beside the write window (20/min), applied to tools by the audit guard and to `events/*`, `tasks/*`, `resources/*` and `skills/*` by `installProtocolGuards` (`src/protocol-limit.ts`), failing closed when the Durable Object cannot answer; the append-only, RLS-protected `audit_log` table (`db/migrations/0017_audit_log.sql`) with an admin `list_audit_log` tool, no arguments or output stored; safe error helpers (`safeErrorMessage`/`safeErrorDetails`) adopted by the admin tools, the migration script and the embedding failure path; a secret inventory and rotation runbook as section 9; proved by `test/user-state-rate-limit.test.ts`, `test/tool-limit-guard.test.ts`, `test/protocol-limit.test.ts`, `test/protocol-limit.worker.test.ts`, `test/secret-hygiene.test.ts` and `test/audit-log.test.ts`; R7, R8, R9, R13, R14, the defense-in-depth table and section 10 updated. |
 | 2026-12-13 | Prompt 7: one named proof per risk and the proof register (section 11). Added the SSRF address policy test (`test/safe-fetch-url.test.ts`), the SSO URL test (`test/sso-url-safety.test.ts`), the dependency-pin test (`test/dependency-pins.test.ts`) and the accepted lost-event test (`test/events-availability.test.ts`); moved `describe_schema` behind both the `admin:members` scope and an admin role check, with tests in `test/scopes.worker.test.ts`; added `test/security-risk-register.test.ts` to keep this document's register complete; pinned the last ranged runtime dependency (`ws` 8.21.0); added the four new files to `npm test`; R2, R5, R8, R9, R11, R12, R13, R15, R16 and section 10 updated. |
 | 2026-12-14 | Audit hardening: the two-call fallback is audited as `confirmation_required` instead of `ok`; `start_sales_report` (`REPORT`) and `embed_products` (`EMBED`) now ask before paid background compute or Workers AI credit is spent; `/mcp` validates a present `Origin` against this server while still accepting the absent header non-browser clients send; real-key token tests cover a wrong audience, a wrong issuer, an expired token and a missing `azp`; oversized and malformed tool input is covered by a table test; R4 and the summary table updated. |
+| 2026-12-20 | Step 18 security consistency review: documented that CIMD is not implemented, advertised or enabled and is deferred, while dynamic registration remains active; added real-route tests (`test/oauth-hardening.worker.test.ts`) for the discovery metadata, accepted and refused registration callbacks (including empty, malformed, non-string and mixed lists), and the per-IP OAuth and sign-in rate limits; corrected the R11 proof claims, the registration scope comment, the JWKS minting wording, the step 18 document identity and the inherited review-log note. |
