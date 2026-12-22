@@ -1,6 +1,6 @@
 {
     "name": "learn-mcp-step-18",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "private": true,
     "description": "Step 18: Deploying and Testing on claude.ai, Claude Desktop and ChatGPT",
     "type": "module",

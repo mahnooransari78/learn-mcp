@@ -58,7 +58,7 @@ export async function createServer(): Promise<McpServer> {
   const server = new McpServer(
     {
       name: "learn-mcp-step-18",
-      version: "0.1.0",
+      version: "0.2.0",
     },
     {
       // Multi-round-trip integrity: the SDK calls this with the echoed `requestState` of a

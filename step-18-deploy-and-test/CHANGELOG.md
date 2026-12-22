@@ -2,7 +2,7 @@
 
 All notable changes to the Stockroom sales assistant MCP server in `step-18-deploy-and-test/` are recorded here. The format follows Keep a Changelog, and versions follow the semantic-versioning rules in `RELEASE_CHECKLIST.md` section 1.
 
-> **Proposed next version: `0.2.0` (pending release-owner approval).** `package.json` and `src/server.ts` remain at `0.1.0` until the owner approves this number. Candidate `C` must set both files to the approved version together with this entry. Evidence/release-metadata commit `D` adds candidate `C`'s full 40-character commit SHA below without changing runtime code, tests, CI, configuration, dependencies, migrations, secrets, or deployment behavior.
+> **Approved version: `0.2.0` (release owner `Mahnoor Ansari`, 2026-12-22).** `package.json` and `src/server.ts` now carry `0.2.0` in candidate `C`. The date is not yet confirmed, so the heading stays `[Unreleased]`; candidate `D` sets the dated heading and adds candidate `C`'s full 40-character commit SHA below without changing runtime code, tests, CI, configuration, dependencies, migrations, secrets, or deployment behavior.
 
 ## [Unreleased] — proposed 0.2.0
 
