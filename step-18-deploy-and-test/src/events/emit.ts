@@ -33,6 +33,7 @@ export function createEventEmitter(
   queue: Queue<EventMessage>,
   identity: Identity,
   requestId: string,
+  queueName: string,
 ): EventEmitter {
   const tenant = tenantEnvelope(identity, requestId);
 
@@ -51,7 +52,12 @@ export function createEventEmitter(
     }
 
     try {
-      await sendEventMessage(queue, tenant, { ...event, data: parsed.data as Record<string, unknown> });
+      await sendEventMessage(
+        queue,
+        tenant,
+        { ...event, data: parsed.data as Record<string, unknown> },
+        queueName,
+      );
     } catch (error) {
       console.error("Failed to enqueue an event", {
         operation: "events.publish.enqueue",

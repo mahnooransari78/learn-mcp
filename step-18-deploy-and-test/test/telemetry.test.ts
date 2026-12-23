@@ -1,5 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { environments } from "../config/environments.js";
+import { ORDER_CREATED } from "../src/events/catalog.js";
+import { sendEventMessage, type EventMessage } from "../src/events/messages.js";
+import { packOrderImportBatches, sendOrderImportBatches } from "../src/imports/messages.js";
+import type { TenantEnvelope } from "../src/tenant.js";
 import {
   logToolCall,
   safeErrorType,
@@ -201,6 +206,73 @@ test("withSpan still runs the work when no tracer is installed or the tracer fai
     assert.equal(
       await withSpan("db.route", () => "still runs"),
       "still runs",
+    );
+  } finally {
+    setTracer(null);
+  }
+});
+
+test("producer spans report the deployment's queue names", async () => {
+  const { tracer, spans } = fakeTracer();
+  setTracer(tracer);
+  try {
+    const sent: unknown[] = [];
+    const queue = {
+      async send(message: unknown) {
+        sent.push(message);
+        return { ok: true };
+      },
+      async sendBatch(messages: unknown[]) {
+        sent.push(...messages);
+        return { ok: true };
+      },
+    } as unknown as Queue;
+
+    const tenant: TenantEnvelope = {
+      orgId: "org_telemetry",
+      userId: "user_telemetry",
+      requestId: "request-telemetry-queue",
+    };
+    await sendEventMessage(
+      queue as unknown as Queue<EventMessage>,
+      tenant,
+      {
+        eventId: "evt_telemetry",
+        name: ORDER_CREATED,
+        timestamp: "2026-12-23T00:00:00.000Z",
+        data: { orderId: "order_1" },
+      },
+      environments.staging.queues.events,
+    );
+
+    const messages = packOrderImportBatches(
+      [
+        {
+          rowNumber: 2,
+          lastRowNumber: 2,
+          rowCount: 1,
+          sourceRef: "PO-1",
+          customerEmail: "buyer@example.com",
+          orderDate: "2026-12-23",
+          lines: [{ productName: "Cordless drill", quantity: 1 }],
+        },
+      ],
+      tenant,
+      "8f6c8f7e-0c7a-4b2b-9c1d-1e2f3a4b5c6d",
+    );
+    await sendOrderImportBatches(queue, messages, environments.staging.queues.orderImports);
+
+    assert.equal(sent.length, 2);
+    assert.equal(spans.length, 2);
+    assert.equal(spans[0]?.name, "queue.send events");
+    assert.equal(
+      spans[0]?.attributes[0]?.["messaging.destination.name"],
+      environments.staging.queues.events,
+    );
+    assert.equal(spans[1]?.name, "queue.send order-imports");
+    assert.equal(
+      spans[1]?.attributes[0]?.["messaging.destination.name"],
+      environments.staging.queues.orderImports,
     );
   } finally {
     setTracer(null);

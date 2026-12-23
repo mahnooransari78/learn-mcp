@@ -1,4 +1,5 @@
-// The message the producer puts on `order-imports-step-18`, and the packing/sending rules.
+// The message the producer puts on the environment's order-imports queue
+// (ORDER_IMPORTS_QUEUE_NAME), and the packing/sending rules.
 //
 // A message carries a whole number of complete orders, never part of an order. The
 // tenant envelope is copied into every message: the consumer uses it to find the
@@ -16,7 +17,6 @@ import { withSpan } from "../telemetry";
 import type { ParsedOrder } from "./csv";
 import * as z from "zod/v4";
 
-export const ORDER_IMPORTS_QUEUE = "order-imports-step-18";
 export const ORDER_IMPORT_BATCH_KIND = "order-import.batch";
 export const MAX_ORDERS_PER_MESSAGE = 50;
 export const MAX_ROWS_PER_MESSAGE = 50;
@@ -153,6 +153,7 @@ export function packOrderImportBatches(
 export async function sendOrderImportBatches(
   queue: Queue,
   messages: OrderImportBatchMessage[],
+  queueName: string,
 ): Promise<void> {
   let index = 0;
 
@@ -176,7 +177,7 @@ export async function sendOrderImportBatches(
       {
         "messaging.system": "cloudflare_queues",
         "messaging.operation": "send",
-        "messaging.destination.name": ORDER_IMPORTS_QUEUE,
+        "messaging.destination.name": queueName,
         "messaging.batch.message_count": chunk.length,
       },
     );

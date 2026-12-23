@@ -512,7 +512,7 @@ their stated importance and M-1 as minor.
 
 | ID | Severity (blocking / important / minor) | Rule / section | Finding and evidence (file:line, command, log) | Status (open / fixed / verified / accepted) | Fix commit | Affected checks rerun + evidence updated |
 | --- | --- | --- | --- | --- | --- | --- |
-| F-001 | | | | | | |
+| F-001 | blocking | Rule 2 (queue/background reliability) and Rule 5 / section 9 (required checks and production gate) | **Queue routing used the development queue name in every environment.** `src/index.ts` compared `batch.queue` with `EVENTS_QUEUE` (`"events-step-18"` from `src/events/messages.ts`) instead of the deployment's configured queue name. In staging, batches from `events-step-18-staging` failed that check and fell through to `handleOrderImportsQueue`, which logged `Discarding an order-import message with an invalid shape` (`operation: "order_import.invalid_message"`) and called `message.ack()`, dropping event messages; unknown queue names were also acknowledged by the order-imports consumer. Evidence: staging Workers Logs showed that message 5 times on 2026-12-23, 05:14–05:30 UTC; reproduced locally by temporarily restoring the old comparison (Worker routing test: 3 failed, including staging and production events routing and unknown-queue retry). | fixed (locally; not yet verified on staging) | Not committed (local working tree only) | Local only: `npm run typecheck` PASS; `npm run test:offline` PASS; `npm run test:worker` PASS; `bash scripts/check-architecture.sh` PASS. Worker routing test fails 3/7 with the old routing line and passes 7/7 with the fix. Staging redeploy, fresh CI evidence, and `VERIFICATION.md` update are pending; not yet verified on staging. |
 
 ### Decision
 

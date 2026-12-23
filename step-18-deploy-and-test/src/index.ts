@@ -8,7 +8,7 @@ import { routeTenant } from "./db/router";
 import { createHandler } from "./handler";
 import { handleOrderImportsQueue } from "./imports/queue";
 import { handleEventsQueue } from "./events/queue";
-import { EVENTS_QUEUE } from "./events/messages";
+import { queueKind } from "./queue-routing";
 import { setTracer, type SpanLike, type TracerLike } from "./telemetry";
 import { tracing } from "cloudflare:workers";
 
@@ -49,11 +49,25 @@ const app = createApp((env) => {
 export default {
   fetch: app.fetch,
   async queue(batch, env) {
+    // Each environment has its own queue names, supplied as deployment vars. A batch from a
+    // queue this deployment does not know is never acknowledged: retrying keeps it visible
+    // (and eventually sends it to the dead-letter queue) instead of silently dropping it.
+    const kind = queueKind(batch.queue, env);
+    if (!kind) {
+      console.error("Refusing a batch from an unknown queue", {
+        operation: "queue.unknown",
+        queue: batch.queue,
+        messages: batch.messages.length,
+      });
+      for (const message of batch.messages) message.retry();
+      return;
+    }
+
     const config = authConfigFromEnv(env);
     const auth = createAuth(config, env.DB);
     const directory = authDirectory(auth as unknown as AuthLike);
 
-    if (batch.queue === EVENTS_QUEUE) {
+    if (kind === "events") {
       await handleEventsQueue(batch, {
         directory,
         resolveTenant: (orgId) => routeTenant(orgId, env),

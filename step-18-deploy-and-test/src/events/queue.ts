@@ -30,12 +30,7 @@ import {
   type EventOccurrence,
 } from "./catalog";
 import { appendEvent } from "./log";
-import {
-  EVENTS_QUEUE,
-  eventMessageSchema,
-  eventSubscriptionPrefix,
-  type EventMessage,
-} from "./messages";
+import { eventMessageSchema, eventSubscriptionPrefix, type EventMessage } from "./messages";
 import { deliverWebhook } from "./webhook";
 import { safeErrorMessage } from "../tools/errors";
 
@@ -79,7 +74,7 @@ export async function handleEventsQueue(
           span?.setAttributes({
             "messaging.system": "cloudflare_queues",
             "messaging.operation": "process",
-            "messaging.destination.name": EVENTS_QUEUE,
+            "messaging.destination.name": batch.queue,
             "messaging.message.id": message.id,
             "messaging.message.attempts": message.attempts,
             "events.name": valid.name,

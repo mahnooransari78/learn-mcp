@@ -1,9 +1,10 @@
 // What travels on the events queue, and how the producer sends it.
 //
 // A tool never delivers an event itself. It appends an order and then puts one small
-// message on `events-step-18`; the queue wakes this same Worker, which writes the event to
-// the company's log and POSTs it to the webhook subscribers. A slow, dead or retrying
-// subscriber therefore delays the queue, never the tool call.
+// message on the environment's events queue (EVENTS_QUEUE_NAME); the queue wakes this
+// same Worker, which writes the event to the company's log and POSTs it to the webhook
+// subscribers. A slow, dead or retrying subscriber therefore delays the queue, never the
+// tool call.
 //
 // The tenant envelope is copied into every message. The consumer re-checks the sender's
 // membership before it writes anything, and every key and object it then uses is named
@@ -14,7 +15,6 @@ import * as z from "zod/v4";
 import { tenantKey, type TenantEnvelope } from "../tenant";
 import { withSpan } from "../telemetry";
 import type { EventOccurrence } from "./catalog";
-export const EVENTS_QUEUE = "events-step-18";
 export const EVENT_OCCURRENCE_KIND = "event.occurrence";
 
 export interface EventMessage {
@@ -55,6 +55,7 @@ export async function sendEventMessage(
   queue: Queue<EventMessage>,
   tenant: TenantEnvelope,
   event: EventOccurrence,
+  queueName: string,
 ): Promise<void> {
   await withSpan(
     "queue.send events",
@@ -62,7 +63,7 @@ export async function sendEventMessage(
     {
       "messaging.system": "cloudflare_queues",
       "messaging.operation": "send",
-      "messaging.destination.name": EVENTS_QUEUE,
+      "messaging.destination.name": queueName,
       "messaging.batch.message_count": 1,
     },
   );

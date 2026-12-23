@@ -4,7 +4,8 @@ This document describes the verification checks that actually exist for the Stoc
 server in `step-18-deploy-and-test/`, what each check proves, what it does not prove, and what
 evidence a release record must contain. It is written from the scripts, tests, workflows, and
 documentation in this repository as of 2026-12-20; the release-owner decisions recorded on
-2026-12-21 are noted where they affect checks and gates.
+2026-12-21 and the subsequent owner decision waiving A8 are noted where they affect checks and
+gates.
 
 It does **not** claim that any check has passed for a release candidate. The release record is
 [`step-18-deploy-and-test/VERIFICATION.md`](../step-18-deploy-and-test/VERIFICATION.md), which is
@@ -50,7 +51,7 @@ evidence for a different candidate commit.
 | Staging deployment and CI baseline | CI / staging | `.github/workflows/ci.yml` jobs `verify-step-18`, `deploy-staging`, `eval-staging` on the candidate SHA | Exact candidate SHA; `deploy-staging` succeeded with output `deployed == 'true'`; deterministic `eval-staging` completed successfully; staging URL and Cloudflare Worker version ID recorded. Paid LLM evals are waived by owner decision 2026-12-21 and are not required. A green workflow alone is insufficient: skipped deploy/eval steps are `BLOCKED` or `NOT RUN`, never `PASS`. | CI run URL, candidate SHA shown by the run, `deployed` output, job results including deterministic `eval-staging`, staging Worker version ID, staging URL |
 | Manual browser/client pass | Manual | `evals/manual-test-plan.md`, recorded in `evals/manual-pass.md`, against staging | Required tools/widgets/confirmations/role checks pass in claude.ai, Claude Desktop, and ChatGPT as applicable; also required by the alternative verification method | Date/time UTC, candidate SHA, staging URL and version ID, client names/versions/accounts, per-case results, screenshots or recording references, failure notes |
 | Original oracle comparison (waived by owner decision 2026-12-21) | **WAIVED** | No original procedure or baseline exists in this repository (`NOT AVAILABLE`) | Original oracle comparison is waived and must never be marked `PASS`; the owner-approved alternative verification method is required and must pass for `C`. See section 3.1 | Record decision date/rationale and the replacement method's evidence; never record original oracle `PASS` |
-| Alternative verification method (owner-approved replacement for waived oracle) | Combination of automated and manual checks | `docs/agentic-app-verification.md` section 3.1; `VERIFICATION.md` section 6 | Release-evidence triangulation: all six evidence components pass with fresh evidence for exact candidate `C` and zero unexplained discrepancies; reviewer spot-check succeeds. Any missing/failed/stale/`BLOCKED`/unrun component blocks production. | Candidate SHA, timestamps, deterministic check outputs/CI links, staging URL/version ID, tool/widget review evidence, cross-tenant suite output, per-case manual expected-vs-observed evidence for all three clients, reviewer spot-check record |
+| Alternative verification method (owner-approved replacement for waived oracle) | Combination of automated and manual checks | `docs/agentic-app-verification.md` section 3.1; `VERIFICATION.md` section 6 | Release-evidence triangulation: the five remaining evidence components pass with fresh evidence for exact candidate `C` (component 4 is `WAIVED` by owner decision) and zero unexplained discrepancies; reviewer spot-check succeeds. Any missing/failed/stale/`BLOCKED`/unrun remaining component blocks production. | Candidate SHA, timestamps, deterministic check outputs/CI links, staging URL/version ID, tool/widget review evidence, manual tenant-safety evidence and `REVIEW.md` tenant isolation review, per-case manual expected-vs-observed evidence for all three clients, reviewer spot-check record |
 | Automated browser verification | **NOT AVAILABLE** | No browser automation exists in this repository | Cannot be marked `PASS`; see section 3 | Record `NOT AVAILABLE`; use manual browser/client evidence |
 
 ### 2.2 Typecheck
@@ -289,6 +290,14 @@ connection string), test output and pass/fail counts, and confirmation that conn
 were used. If the staging branch does not have the seed data the tests expect, record the
 result as `BLOCKED` with the missing prerequisite rather than `PASS`.
 
+**Owner decision (Mahnoor Ansari):** the database-dependent cross-tenant/RLS suite (row A8
+in `VERIFICATION.md`) was not an original Step 18 requirement; it was added to the alternative
+verification method and is dropped as a release requirement. It remains an available check,
+but it was not run against staging for candidate `C` and must not be recorded as `PASS`.
+Alternative verification method component 4 is replaced by the manual tenant-safety cases in
+the cross-client test plan (`evals/manual-test-plan.md`) and the tenant isolation review in
+`REVIEW.md`; CI offline tests and Worker tests still cover tenant isolation partially.
+
 ### 2.10 Deploy-target check
 
 Commands:
@@ -503,9 +512,9 @@ and it must not be treated as satisfied by the deterministic retrieval evaluatio
 LLM evals, or any other existing check.
 
 **Required replacement gate — owner-approved release-evidence triangulation.** Before
-production approval, the release record (`VERIFICATION.md` section 6) must show all six
-components below as `PASS` with fresh evidence for the exact candidate commit `C` (full
-40-character SHA) from a clean working tree:
+production approval, the release record (`VERIFICATION.md` section 6) must show the five
+remaining components below as `PASS` and component 4 as `WAIVED` by owner decision, with fresh
+evidence for the exact candidate commit `C` (full 40-character SHA) from a clean working tree:
 
 1. **Offline automated checks for `C`:** `npm run typecheck`, `npm run test:offline`,
    `npm run test:worker`, `bash scripts/check-architecture.sh` (all nine checks pass), and
@@ -528,13 +537,14 @@ components below as `PASS` with fresh evidence for the exact candidate commit `C
    tight, descriptions accurate, annotations match behavior/confirmation, and widget
    mappings/fallback text are correct. If definitions changed intentionally, the refreshed
    snapshot diff is reviewed and its hash recorded.
-4. **Staging database-dependent cross-tenant/RLS suite for `C`:** the targeted suite in
-   section 2.9 exits 0 against the staging Neon branch using connector roles (never
-   production/owner credentials), covering `tests/tenancy/cross-tenant.test.ts`,
-   `tests/tenancy/invariants.test.ts`, `test/tenant-isolation.test.ts`,
-   `test/rls-matrix.test.ts`, and `test/search-isolation.test.ts` (with
-   `EMBEDDINGS_MODE=production` if stored vectors are used); record database host/branch,
-   output, and pass/fail counts.
+4. **Staging database-dependent cross-tenant/RLS suite for `C` — owner-waived; replaced by
+   the manual tenant-safety cases in the cross-client test plan and the `REVIEW.md` tenant
+   isolation review:** A8 was not an original Step 18 requirement; it was added to this
+   alternative verification method and is dropped by owner decision (Mahnoor Ansari). The
+   database-level suite was not run against staging for `C`; record component 4 as `WAIVED`,
+   not `PASS`. Replacement evidence is the manual tenant-safety cases in
+   `evals/manual-test-plan.md` (component 5) and the tenant isolation review in `REVIEW.md`
+   (component 6).
 5. **Fresh manual cross-client expected-outcome pass for `C`:** complete
    `evals/manual-test-plan.md` against the staging deployment for `C` and record results in
    `evals/manual-pass.md` and `VERIFICATION.md` section 4. Cover all 31 tools and four
@@ -553,14 +563,15 @@ components below as `PASS` with fresh evidence for the exact candidate commit `C
    under the `C`/`D` convention; `REVIEW.md` and plan approval are recorded; zero open
    blocking findings; any fix after `C` creates a new candidate and reruns affected checks.
 
-**Pass criteria:** The alternative verification gate is `PASS` only when all six components
-above are `PASS` with recorded evidence for exact candidate `C`, the manual pass has zero
-unexplained discrepancies (wrong tool/arguments, missing citation or failure to abstain,
-missing confirmation, role/tenant leak, broken widget/fallback, or any failed case), and the
-reviewer spot-check succeeds. If any component is missing, `NOT RUN`, `BLOCKED`, `FAIL`,
-stale for another commit, or relies on a green workflow with skipped jobs, the gate is not
-passed and production is prohibited. This is a replacement for the unavailable oracle
-comparison, not an oracle comparison, and does not replace the other required checks.
+**Pass criteria:** The alternative verification gate is `PASS` only when the five remaining
+components above are `PASS` with recorded evidence for exact candidate `C` and component 4 is
+`WAIVED` by owner decision, the manual pass has zero unexplained discrepancies (wrong
+tool/arguments, missing citation or failure to abstain, missing confirmation, role/tenant
+leak, broken widget/fallback, or any failed case), and the reviewer spot-check succeeds. If
+any remaining component is missing, `NOT RUN`, `BLOCKED`, `FAIL`, stale for another commit,
+or relies on a green workflow with skipped jobs, the gate is not passed and production is
+prohibited. This is a replacement for the unavailable oracle comparison, not an oracle
+comparison, and does not replace the other required checks.
 
 ### 3.2 Automated browser check — NOT AVAILABLE
 
@@ -593,8 +604,8 @@ Observed in this checkout and relevant to a release record:
 - **Original oracle comparison — waived by owner decision 2026-12-21:** original procedure
   and baseline are `NOT AVAILABLE`; the original oracle comparison is recorded `WAIVED`,
   never `PASS`. The required replacement is the owner-approved alternative verification
-  method in section 3.1; its status is `NOT RUN` until all six components are recorded for
-  candidate `C`.
+  method in section 3.1; its status is `NOT RUN` until the five remaining components are
+  recorded for candidate `C` (component 4 is `WAIVED` by owner decision).
 - `config/environments.ts` production IDs are placeholders; production deploy-target check is
   `BLOCKED` until real separate resources are configured.
 - Staging deploy-target check requires `.dev.vars.staging` or `DEPLOY_DATABASE_URL` (MINOR
@@ -606,8 +617,10 @@ Observed in this checkout and relevant to a release record:
   staging URL and Worker version ID; a green workflow alone is insufficient (IMPORTANT I-2).
 - No written approved release plan was found; `REVIEW.md` is an unapproved draft. Scope
   compliance and formal release review cannot be recorded as complete.
-- The database-dependent cross-tenant suite is not run by the offline CI verify job; it must
-  be run and recorded separately for staging before production.
+- The database-dependent cross-tenant suite is not run by the offline CI verify job; it was
+  waived by owner decision (A8) and replaced by the manual tenant-safety cases and `REVIEW.md`
+  tenant isolation review. If run, record it separately for staging; never record it as `PASS`
+  without evidence.
 - Claude Desktop manual results and fresh candidate-commit screenshots/evidence were not
   present in the checkout.
 

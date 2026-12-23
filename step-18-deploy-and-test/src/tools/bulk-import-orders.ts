@@ -37,6 +37,7 @@ export function registerBulkImportOrders(
   identity: Identity,
   tenantCtx: TenantContext,
   queue: Queue,
+  queueName: string,
   scopeChallenge?: ScopeChallengeHandler,
 ) {
   server.registerTool(
@@ -128,7 +129,7 @@ export function registerBulkImportOrders(
       const messages = packOrderImportBatches(parsed.orders, envelope, importId);
 
       try {
-        await sendOrderImportBatches(queue, messages);
+        await sendOrderImportBatches(queue, messages, queueName);
       } catch (error) {
         // Some batches may already be on the queue. Never claim the whole import
         // failed: record the problem and return the ID so the user can check.

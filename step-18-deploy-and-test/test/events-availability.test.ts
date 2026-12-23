@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { environments } from "../config/environments.js";
 import { createEventEmitter } from "../src/events/emit.js";
 import type { EventMessage } from "../src/events/messages.js";
 import type { Identity } from "../src/tenant.js";
@@ -21,6 +22,8 @@ const IDENTITY: Identity = {
   role: "member",
   tier: "shared",
 };
+
+const EVENTS_QUEUE = environments.development.queues.events;
 
 const REPORT: CreatedOrderReport = {
   order: {
@@ -65,7 +68,7 @@ function fakeQueue(send: (message: unknown) => Promise<unknown>) {
 test("a healthy queue receives the order event with its tenant envelope", async () => {
   const { queue, sent } = fakeQueue(async () => ({ ok: true }));
 
-  await createEventEmitter(queue, IDENTITY, "req_r15_ok").orderCreated(REPORT);
+  await createEventEmitter(queue, IDENTITY, "req_r15_ok", EVENTS_QUEUE).orderCreated(REPORT);
 
   assert.strictEqual(sent.length, 1);
   const message = sent[0] as { tenant: { orgId: string; userId: string; requestId: string } };
@@ -82,7 +85,7 @@ test("a queue failure does not throw into the tool that already saved the order"
   // This resolves: the order exists, so reporting a failure would be a lie that causes a
   // duplicate on retry. The event is lost; R15 records that as the accepted trade-off.
   await assert.doesNotReject(() =>
-    createEventEmitter(queue, IDENTITY, "req_r15_down").orderCreated(REPORT),
+    createEventEmitter(queue, IDENTITY, "req_r15_down", EVENTS_QUEUE).orderCreated(REPORT),
   );
 });
 
@@ -94,7 +97,7 @@ test("an event whose payload does not match the catalog is dropped, not thrown",
   // with a log line and the call still resolves, so the committed order is not reported as
   // a failure.
   await assert.doesNotReject(() =>
-    createEventEmitter(queue, IDENTITY, "req_r15_schema").orderCreated({
+    createEventEmitter(queue, IDENTITY, "req_r15_schema", EVENTS_QUEUE).orderCreated({
       ...REPORT,
       order: { ...REPORT.order, total: 1250 as unknown as string },
       monthTotalBefore: "0.00",

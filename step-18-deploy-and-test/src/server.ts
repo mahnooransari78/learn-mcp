@@ -127,7 +127,7 @@ export async function createServer(): Promise<McpServer> {
   // Events are emitted by enqueueing, never by delivering inside the tool call. The emitter
   // is bound to this request's verified identity, so every message carries the tenant
   // envelope from step 7.
-  const emitter = createEventEmitter(env.EVENTS, identity, requestId);
+  const emitter = createEventEmitter(env.EVENTS, identity, requestId, env.EVENTS_QUEUE_NAME);
 
   // Per-tool scope challenges: sales:read for read tools, sales:write for write tools,
   // admin:members for admin-only tools.
@@ -143,7 +143,15 @@ export async function createServer(): Promise<McpServer> {
   registerGetSalesSummary(server, store, readScope);
   registerListOrders(server, store, readScope);
   registerCreateOrder(server, store, emitter, writeScope);
-  registerBulkImportOrders(server, confirmation, identity, tenantCtx, env.ORDER_IMPORTS, writeScope);
+  registerBulkImportOrders(
+    server,
+    confirmation,
+    identity,
+    tenantCtx,
+    env.ORDER_IMPORTS,
+    env.ORDER_IMPORTS_QUEUE_NAME,
+    writeScope,
+  );
   registerGetImportStatus(server, identity, tenantCtx, readScope);
   // A full-year report is one Workflow instance per call. Both tools take the binding from
   // here so the tool modules stay free of `cloudflare:workers` and can load in Node tests.

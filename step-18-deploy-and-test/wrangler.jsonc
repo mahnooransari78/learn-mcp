@@ -136,7 +136,11 @@
 		]
 	},
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-18.learn-mcp-steps.workers.dev"
+		"BETTER_AUTH_URL": "https://learn-mcp-step-18.learn-mcp-steps.workers.dev",
+		// The development queue names. cloudflare.config.ts supplies each environment's own
+		// names as the same vars, so queue routing works in development, staging and production.
+		"EVENTS_QUEUE_NAME": "events-step-18",
+		"ORDER_IMPORTS_QUEUE_NAME": "order-imports-step-18"
 	},
 	// Workers Logs and traces (step 17, prompt 5). One JSON object per tool call is written
 	// with console.info and indexed by field, so the dashboard can answer "which tool failed

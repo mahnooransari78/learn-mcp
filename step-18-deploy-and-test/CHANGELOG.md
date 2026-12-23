@@ -35,6 +35,7 @@ First production-release candidate for the Step 18 deployment and testing milest
 - OAuth post-login continuation now reads company memberships from the Better Auth adapter instead of calling `me().api.listOrganizations({ headers })`, and the active-company check now compares membership `organizationId` values instead of `company.id` (`src/auth/auth.ts`).
 - Sign-in error pages now explain expired connection links clearly when Better Auth returns `invalid_signature` (`src/pages.ts`).
 - Deployment target checks now reject placeholder resource IDs for non-development modes, workers.dev/domain hostname mismatches, resources shared between modes, and `wrangler.jsonc` versus environment-config drift, and compare the Hyperdrive host with the expected mode database; the `deploy:*` scripts run `check:deploy-target -- --mode <mode>` before `cf deploy` (`scripts/check-deploy-target.ts`, `package.json`).
+- Queue consumers now route using the deployment's configured queue names (`EVENTS_QUEUE_NAME` and `ORDER_IMPORTS_QUEUE_NAME`) instead of the hard-coded development `events-step-18` name, so staging and production event and order-import batches reach the correct consumer. Unknown queue names are logged (`queue.unknown`) and retried instead of being acknowledged by the order-imports consumer; queue consumer spans report the actual `batch.queue` (`src/queue-routing.ts`, `src/index.ts`, `cloudflare.config.ts`, `wrangler.jsonc`, `test/queue-routing.test.ts`, `test/queue-routing.worker.test.ts`). Local fix only; not yet verified on staging.
 
 ### Security
 

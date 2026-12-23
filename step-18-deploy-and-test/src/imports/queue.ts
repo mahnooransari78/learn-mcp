@@ -13,7 +13,7 @@
 // Which errors retry:
 //   * Retried: anything thrown, such as Neon being asleep, a timeout, a connection reset,
 //     a deadlock or serialization failure. The writes are idempotent, so trying again is
-//     safe. After max_retries the message goes to order-imports-step-18-dlq.
+//     safe. After max_retries the message goes to the environment's order-imports DLQ.
 //   * Not retried: a malformed body (it can never become valid), an import that is not
 //     this company's, an envelope that names a different user, an import already refused,
 //     and bad rows (recorded on the row). These are acknowledged so they do not burn
@@ -25,7 +25,6 @@ import { withSpan } from "../telemetry";
 import { logDatabaseFailure } from "../tools/errors";
 import { applyOrderImportBatch, refuseOrderImport } from "./apply";
 import {
-  ORDER_IMPORTS_QUEUE,
   orderImportBatchMessageSchema,
   type OrderImportBatchMessage,
 } from "./messages";
@@ -63,7 +62,7 @@ export async function handleOrderImportsQueue(
           span?.setAttributes({
             "messaging.system": "cloudflare_queues",
             "messaging.operation": "process",
-            "messaging.destination.name": ORDER_IMPORTS_QUEUE,
+            "messaging.destination.name": batch.queue,
             "messaging.message.id": message.id,
             "messaging.message.attempts": message.attempts,
           });

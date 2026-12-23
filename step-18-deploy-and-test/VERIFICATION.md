@@ -69,9 +69,9 @@ candidate.
 
 | Field | Value |
 | --- | --- |
-| Verified candidate commit (`C`, full 40-char SHA) | `<FULL_40_CHAR_SHA>` |
+| Verified candidate commit (`C`, full 40-char SHA) | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` |
 | Evidence/release-metadata record commit (`D`, full 40-char SHA) | `<FULL_40_CHAR_SHA>` |
-| Release version | `<X.Y.Z>` |
+| Release version | `0.2.0` |
 | Changelog entry | `CHANGELOG.md` in `C` without `C`'s SHA; `D` adds `C`'s full SHA |
 | Release tag (annotated, points to `D`) | `<vX.Y.Z -> D>` (tag is a Git ref, not a committed file) |
 | Bootcamp submission tag (`step-18-done`) target | `<final submission commit: D or later documentation/evidence-only closure commit>` |
@@ -79,9 +79,9 @@ candidate.
 | Previous production commit / Cloudflare version ID | `<commit / version-id or none for first release>` |
 | Approved plan reference (path/URL/issue) | `<required — none found in current checkout>` |
 | `REVIEW.md` status and approval reference | `<draft / owner-approved on date>` |
-| Staging URL | `https://<staging-host>/mcp` |
-| Staging Cloudflare Worker version ID | `<version-id>` |
-| Staging deployment / CI run reference | `<URL or ID>` |
+| Staging URL | `https://learn-mcp-step-18-staging.learn-mcp-steps.workers.dev/mcp` |
+| Staging Cloudflare Worker version ID | `342b6a4f-e2c9-4976-a98c-ba2cf108a742` — CI log "Deploy complete" reports Current Version ID `342b6a4f-e2c9-4976-a98c-ba2cf108a742`, matching the Cloudflare deployments list value for the current 100% deployment `75725c79-90c0-422e-a0e6-128952441150` (created `2026-12-22T09:23:31.008274Z`, per `npx cf workers deployments list --worker learn-mcp-step-18-staging -q` on 2026-12-22) |
+| Staging deployment / CI run reference | Deployment `75725c79-90c0-422e-a0e6-128952441150`; CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862 (run 6, attempt 1, `head_sha` `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`, created `2026-12-22T09:21:15Z`, completed `2026-12-22T09:24:31Z`, "Deploy complete") |
 | Production Worker / target version ID (if applicable) | `learn-mcp-step-18-production` / `<version-id or not deployed>` |
 | Verification started (UTC) | `<YYYY-MM-DDTHH:MM:SSZ>` |
 | Verification completed (UTC) | `<YYYY-MM-DDTHH:MM:SSZ>` |
@@ -96,21 +96,21 @@ earlier commit or an unclean tree.
 
 | ID | Check | Exact command (run from `step-18-deploy-and-test/`) | Candidate SHA | Run at (UTC) | Result | Evidence (log/CI link/output summary/artifact path) | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | Typecheck | `npm run typecheck` | `<C>` | `<UTC>` | `NOT RUN` | | |
-| A2 | Offline Node tests | `npm run test:offline` | `<C>` | `<UTC>` | `NOT RUN` | | |
-| A3 | Worker tests (includes MCP catalogue, annotations, widget resource tests) | `npm run test:worker` | `<C>` | `<UTC>` | `NOT RUN` | | |
-| A4 | Architecture guard (9 checks) | `bash scripts/check-architecture.sh` | `<C>` | `<UTC>` | `NOT RUN` | | |
-| A5 | Eval cases vs committed tool snapshot | `npm run evals:dry -- --tools-file evals/tools.snapshot.json` | `<C>` | `<UTC>` | `NOT RUN` | | Required totals: 30/30 cases, 31/31 tools, 9/9 connector read-only; record snapshot hash/diff |
-| A6 | Widget build | `npm run build:widgets` | `<C>` | `<UTC>` | `NOT RUN` | | All 4 widgets built, no external URL error |
-| A7 | Retrieval evaluation (deterministic baseline, staging) | `npm run eval:retrieval` with `APP_DATABASE_URL=<staging app_connector>` | `<C>` | `<UTC>` | `NOT RUN` | | Required: 10/10 on-topic top-3 (document + line), 2/2 off-topic abstain; record DB host only |
-| A8 | Cross-tenant / RLS database tests against staging | `npx tsx --env-file-if-exists=.dev.vars --import ./test/dns-retry.ts --test --test-concurrency=1 tests/tenancy/cross-tenant.test.ts tests/tenancy/invariants.test.ts test/tenant-isolation.test.ts test/rls-matrix.test.ts test/search-isolation.test.ts` with staging connector-role env | `<C>` | `<UTC>` | `NOT RUN` | | Record DB host/branch, confirm connector roles, include `EMBEDDINGS_MODE=production` if search-isolation run; never production |
-| A9 | Deploy target — staging | `npm run check:deploy-target -- --mode staging` | `<C>` | `<UTC>` | `NOT RUN` | | Requires `.dev.vars.staging` or `DEPLOY_DATABASE_URL` (M-1); record host summary (no connection string). Owner decision 2026-12-21: HTTPS `workers.dev` host accepted (former B-1 custom-domain requirement waived); staging must use a distinct HTTPS `workers.dev` host matching its configured Worker name. Record actual result for `C`; this is not a pre-filled pass. |
+| A1 | Typecheck | `npm run typecheck` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:22:03Z-09:22:07Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `verify-step-18` (job id 157520544474), step "Typecheck" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | GitHub Actions jobs API step conclusion and timestamps; exact CI command is `npm run typecheck` |
+| A2 | Offline Node tests | `npm run test:offline` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:22:07Z-09:22:12Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `verify-step-18` (job id 157520544474), step "Offline node tests (no database needed)" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | GitHub Actions jobs API step conclusion and timestamps; exact CI command is `npm run test:offline` |
+| A3 | Worker tests (includes MCP catalogue, annotations, widget resource tests) | `npm run test:worker` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:22:12Z-09:22:43Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `verify-step-18` (job id 157520544474), step "Worker tests" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | GitHub Actions jobs API step conclusion and timestamps; exact CI command is `npm run test:worker`; individual test counts are in the job log (not downloaded) |
+| A4 | Architecture guard (9 checks) | `bash scripts/check-architecture.sh` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:22:43Z-09:22:43Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `verify-step-18` (job id 157520544474), step "Architecture checks" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | GitHub Actions jobs API step conclusion and timestamps; exact CI command is `bash scripts/check-architecture.sh` |
+| A5 | Eval cases vs committed tool snapshot | `npm run evals:dry -- --tools-file evals/tools.snapshot.json` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:24:19Z-09:24:20Z` | `PARTIAL` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `eval-staging` (job id 157522126859), step "Validate eval cases against the tool snapshot (deterministic, no Anthropic key)" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`. Output: 30 cases selected from 30 (eval set 1.0.0), 9 read-only connector cases, 31 tools in the snapshot, 17 read-only tools; no Claude API request. | Snapshot dry run passed, but this is not a live staging `tools/list` comparison and not an LLM result. Live staging `tools/list` comparison and registration review remain `NOT RUN` (section 5). Snapshot hash/diff not recorded. |
+| A6 | Widget build | `npm run build:widgets` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T12:29:03Z-12:29:06Z` | `PASS` | Local run (not CI) from `step-18-deploy-and-test/` at HEAD = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`, tracked tree clean except `VERIFICATION.md` before and after. Output: built `orders-table.html`, `sales-chart.html`, `order-form.html`, `task-status.html` (4 widgets), no errors; no tracked file changed by the build. | `scripts/build-widgets.mjs` throws an error if generated HTML matches `<script|link|img|source ... src|href="http(s)://..."`, so the successful build includes that external-URL check for those tags; the build output did not print a separate "no external URL" line. |
+| A7 | Retrieval evaluation (deterministic baseline, staging) | `npm run eval:retrieval` with `APP_DATABASE_URL=<staging app_connector>` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:24:20Z-09:24:26Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `eval-staging` (job id 157522126859), step "Run deterministic retrieval eval baseline against staging" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`. Output: 10/10 on-topic found in top 3 with document and line; 2/2 off-topic abstained; "All metrics pass". Staging DB host matches the staging Hyperdrive/Neon host (host-only; hostname not reproduced). | Ran in "Embeddings mode: test (deterministic, no network)" with 36 passages in a session-local temp schema: no Workers AI and not the real staging policy data. Validates retrieval logic and abstention, not real-embedding quality. |
+| A8 | Cross-tenant / RLS database tests against staging | `npx tsx --env-file-if-exists=.dev.vars --import ./test/dns-retry.ts --test --test-concurrency=1 tests/tenancy/cross-tenant.test.ts tests/tenancy/invariants.test.ts test/tenant-isolation.test.ts test/rls-matrix.test.ts test/search-isolation.test.ts` with staging connector-role env | — | — | `WAIVED` | — | **`WAIVED` by owner decision (Mahnoor Ansari):** A8 was not an original Step 18 requirement; it was added to the alternative verification method and is dropped. The database-level suite was not run against staging for `C`; never record it as `PASS`. Replaced by the manual tenant-safety cases in the cross-client test plan and the `REVIEW.md` tenant isolation review. |
+| A9 | Deploy target — staging | `npm run check:deploy-target -- --mode staging` | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:23:21Z-09:23:22Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `deploy-staging` (job id 157521564603), step "Check deploy target (staging)" completed/success; run `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`. CI step output ran for `learn-mcp-step-18@0.2.0` and printed that Hyperdrive `2389da9e57cf4139bf0e10101c1bb6ed` (staging) and the expected database use the same Neon host (host matches; hostname not reproduced here, no connection string). | Records only what the `check:deploy-target` script printed; no separate independent verification of resource distinctness is claimed. Owner decision 2026-12-21 accepts HTTPS `workers.dev` host. |
 | A10 | Deploy target — production (if deploying production) | `npm run check:deploy-target -- --mode production` | `<C>` | `<UTC>` | `NOT RUN` or `BLOCKED` | | Current config has `REPLACE_WITH_PRODUCTION_*` placeholders and uses `workers.dev`. Required before production: real separate resources, HTTPS `workers.dev` `publicUrl` matching the configured Worker name, distinct production/staging hosts, and `check:deploy-target` exit 0. Owner decision 2026-12-21 accepts `workers.dev` (former B-1 custom-domain requirement waived); no custom domain is required. Placeholders still block until replaced. |
-| A11 | CI run (`verify-step-18`, `deploy-staging`, `eval-staging`) for exact SHA | `.github/workflows/ci.yml` run link | `<C>` | `<UTC>` | `NOT RUN` | | Verify run commit SHA matches `C`, `deploy-staging` output has `deployed == 'true'`, and deterministic `eval-staging` actually ran and succeeded (if skipped, record `BLOCKED`/`NOT RUN`). Record staging URL and Worker version ID. CI's deterministic staging evaluation must remain mandatory and fail-closed; paid LLM evals are waived by owner decision 2026-12-21 and are not required. CI does not enforce review/alternative-verification/manual gates; automatic staging deployment is not approved production release (I-1/I-2). |
+| A11 | CI run (`verify-step-18`, `deploy-staging`, `eval-staging`) for exact SHA | `.github/workflows/ci.yml` run link | `0cce94dd4eccf363efe53fba361cfcd880b4d4ab` | `2026-12-22T09:21:15Z-09:24:31Z` | `PASS` | CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862 (run 6, attempt 1, conclusion `success`, `head_sha` = `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`): `verify-step-18` success; `deploy-staging` success with log "Deploy complete", staging URL `https://learn-mcp-step-18-staging.learn-mcp-steps.workers.dev`, Current Version ID `342b6a4f-e2c9-4976-a98c-ba2cf108a742` (matches Cloudflare deployments list 100% deployment `75725c79-90c0-422e-a0e6-128952441150`); `eval-staging` actually ran and succeeded (job id 157522126859, steps "Validate eval cases against the tool snapshot" and "Run deterministic retrieval eval baseline against staging" completed/success). `.github/workflows/ci.yml` `eval-staging` has `needs: deploy-staging` and `if: needs.deploy-staging.result == 'success' && needs.deploy-staging.outputs.deployed == 'true'`, so its run proves `deployed == 'true'`. | `deploy-production` was skipped as expected (manual workflow only); optional LLM eval step skipped (waived by owner decision 2026-12-21). Automatic staging deployment is not approved production release (I-1/I-2); CI does not enforce review/alternative-verification/manual gates. |
 | A12 | Paid LLM tool-selection evals (original Step 18 requirement waived by owner decision 2026-12-21) | Optional `npm run evals` and optional CI LLM step (record `--part`/`--only` if used) | — | — | `WAIVED` | | Owner decision waives the paid Anthropic LLM evaluation gate; `ANTHROPIC_API_KEY`, `EVAL_MCP_TOKEN`, and `STAGING_MCP_URL` are not required for release. Deterministic `eval-staging` (A5, A7, A11) remains mandatory and fail-closed. Optional LLM runs, if any, are supplementary only with candidate SHA, staging URL/version, model, and case totals recorded separately; they are not an oracle comparison and do not gate release. |
 | A13 | Automated browser verification | — | — | — | `NOT AVAILABLE` | No browser automation exists in this repository | Use manual rows in section 4 |
 | A14 | Oracle comparison (original requirement waived by owner decision 2026-12-21) | — | — | — | `WAIVED` | Original oracle procedure/baseline is `NOT AVAILABLE` (no procedure, baseline, command, or pass criterion exists; see section 6). Owner decision 2026-12-21 waives the original oracle comparison; never record it as `PASS`. | Required replacement is A15 and section 6. |
-| A15 | Alternative verification method (owner decision 2026-12-21; replaces waived oracle comparison) | See section 6 and `docs/agentic-app-verification.md` section 3.1 | `<C>` | `<UTC>` | `NOT RUN` | | **Required replacement gate:** release-evidence triangulation passes only when all six components in section 6 are `PASS` with fresh evidence for exact `C`; any missing/failed/stale/`BLOCKED`/unrun component blocks production. |
+| A15 | Alternative verification method (owner decision 2026-12-21; replaces waived oracle comparison) | See section 6 and `docs/agentic-app-verification.md` section 3.1 | `<C>` | `<UTC>` | `NOT RUN` | | **Required replacement gate:** release-evidence triangulation passes only when the five remaining components in section 6 are `PASS` with fresh evidence for exact `C` and component 4 is `WAIVED` by owner decision; any missing/failed/stale/`BLOCKED`/unrun remaining component blocks production. |
 
 ## 4. Manual browser and client verification
 
@@ -186,10 +186,11 @@ recoverable oracle procedure was present elsewhere.
 
 ### 6.1 Alternative verification method — pass criteria
 
-Record `PASS` for the alternative method only when **all six components below** are `PASS`
-with fresh evidence for the exact candidate commit `C` (full 40-character SHA) and a clean
-working tree, and the reviewer's spot-check confirms the records. Record the evidence in the
-indicated rows/sections of this file and in `REVIEW.md`/`evals/manual-pass.md` as applicable.
+Record `PASS` for the alternative method only when the **five remaining components below** are
+`PASS` and component 4 is `WAIVED` by owner decision, with fresh evidence for the exact
+candidate commit `C` (full 40-character SHA) and a clean working tree, and the reviewer's
+spot-check confirms the records. Record the evidence in the indicated rows/sections of this
+file and in `REVIEW.md`/`evals/manual-pass.md` as applicable.
 
 1. **Offline automated checks pass for `C`:** `npm run typecheck`, `npm run test:offline`,
    `npm run test:worker`, `bash scripts/check-architecture.sh` (all nine checks), and
@@ -215,14 +216,14 @@ indicated rows/sections of this file and in `REVIEW.md`/`evals/manual-pass.md` a
    match side effects/confirmation, and widget mappings/fallback text are correct. If tool
    definitions changed intentionally, the refreshed snapshot diff is reviewed and its hash
    recorded; do not refresh only to hide a failure (rows A3, A5; section 5; `evals/tools.snapshot.json`).
-4. **Staging database-dependent cross-tenant/RLS suite passes for `C`:** run the targeted
-   suite from `docs/agentic-app-verification.md` section 2.9 against the staging Neon branch
-   with connector roles, never production or owner credentials:
-   `tests/tenancy/cross-tenant.test.ts`, `tests/tenancy/invariants.test.ts`,
-   `test/tenant-isolation.test.ts`, `test/rls-matrix.test.ts`, and
-   `test/search-isolation.test.ts` (with `EMBEDDINGS_MODE=production` if stored vectors are
-   used). Record exit code, database host/branch identifier, test output/counts, and role
-   confirmation (row A8).
+4. **Staging database-dependent cross-tenant/RLS suite (row A8) — owner-waived; replaced by
+   the manual tenant-safety cases in the cross-client test plan and the `REVIEW.md` tenant
+   isolation review:** A8 was not an original Step 18 requirement; it was added to this
+   alternative verification method and is dropped by owner decision (Mahnoor Ansari). The
+   database-level suite was not run against staging for `C`; record component 4 as `WAIVED`,
+   not `PASS`. Replacement evidence is the manual tenant-safety cases in
+   `evals/manual-test-plan.md` (component 5) and the tenant isolation review in `REVIEW.md`
+   (component 6).
 5. **Fresh manual cross-client expected-outcome pass is complete for `C`:** complete
    `evals/manual-test-plan.md` against the staging deployment for `C` and record per-case
    results in `evals/manual-pass.md` and section 4. Cover all 31 tools and all four widgets
@@ -242,14 +243,15 @@ indicated rows/sections of this file and in `REVIEW.md`/`evals/manual-pass.md` a
    open blocking findings; any fix after `C` creates a new candidate and reruns affected
    checks. Record the reviewer name, date/time UTC, and spot-check evidence.
 
-**Pass/fail rule:** the alternative verification gate is `PASS` only when every numbered
-component is `PASS` with recorded evidence for `C`, the manual expected-versus-observed pass
-has zero unexplained discrepancies (wrong tool/arguments, missing citation or abstention
-failure, missing confirmation, role/tenant leak, broken widget/fallback, or any failed
-case), and the reviewer spot-check succeeds. If any component is missing, `NOT RUN`,
-`BLOCKED`, `FAIL`, stale for another commit, or relies on a green workflow with skipped
-jobs, the alternative gate is **not passed** and production is prohibited. Record the
-original oracle comparison as `WAIVED`; never record it as `PASS`.
+**Pass/fail rule:** the alternative verification gate is `PASS` only when the five remaining
+components are `PASS` with recorded evidence for `C` and component 4 is `WAIVED` by owner
+decision, the manual expected-versus-observed pass has zero unexplained discrepancies (wrong
+tool/arguments, missing citation or abstention failure, missing confirmation, role/tenant
+leak, broken widget/fallback, or any failed case), and the reviewer spot-check succeeds. If
+any remaining component is missing, `NOT RUN`, `BLOCKED`, `FAIL`, stale for another commit,
+or relies on a green workflow with skipped jobs, the alternative gate is **not passed** and
+production is prohibited. Record the original oracle comparison as `WAIVED`; never record it
+as `PASS`.
 
 | Field | Value |
 | --- | --- |
@@ -257,7 +259,7 @@ original oracle comparison as `WAIVED`; never record it as `PASS`.
 | Original oracle comparison result | `WAIVED` by owner decision 2026-12-21 (never `PASS`) |
 | Owner decision rationale | Original procedure/baseline unavailable; replaced by release-evidence triangulation |
 | Alternative verification method result for candidate `C` | `NOT RUN` |
-| Evidence rows/artifacts for components 1–6 | `<link each to VERIFICATION rows/sections and artifacts when run>` |
+| Evidence rows/artifacts for components 1–6 | Component 1 (offline automated checks): `PASS` — A1–A4 `PASS` via CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862 and A6 `PASS` via local `npm run build:widgets` run for `C` (`0cce94dd4eccf363efe53fba361cfcd880b4d4ab`, 4 widgets built). Component 2 (staging deployed and deterministic evaluation gate): `PASS` — A11 `PASS` (deployed, "Deploy complete", staging URL, version ID, eval-staging ran/succeeded), A7 `PASS` (10/10 on-topic, 2/2 off-topic abstain; deterministic test embedder/temp schema caveat in A7), A5 snapshot dry run passed (30/30 cases, 9 connector cases, 31 tools; row remains `PARTIAL` for the missing live staging `tools/list` comparison, which belongs to component 3); database host matches staging host. Component 3: `NOT RUN`. Component 4: `WAIVED` by owner decision (A8 dropped; not run). Components 5–6: `NOT RUN`. |
 | Reviewer spot-check reference | `<reviewer/date/evidence>` |
 
 ## 7. Tenant isolation, authorization, and secrets evidence
@@ -297,7 +299,7 @@ commands, version IDs, timestamps, and results.
 | Post-upload/pre-deployment verification evidence | New version modules: 13/13 byte-identical to v3 `b9ff75a7-9b7f-4c03-84dd-30e5f6e9061d`; bindings: 12/12 match v4 `773ae18b-865a-4604-aa77-5c841565883a`; 3/3 `secret_text` bindings inherited (`BETTER_AUTH_SECRET`, `ENTERPRISE_APP_DATABASE_URL`, `MCP_CONFIRMATION_SECRET`; values not printed). Exports and compatibility date match v4. |
 | `/mcp` sign-in and one read tool verified after rollback | `PASS` — Step 2 override test (`list_my_companies`, role admin/tier shared, 200) served by replacement `b9a13168-0485-42cf-b9e5-a5a529e21a6d`; normal no-override request served by v4 `773ae18b-865a-4604-aa77-5c841565883a`. Step 3 post-promotion fresh OAuth sign-in + `list_my_companies` (200) served by replacement; Step 4 post-restore fresh OAuth sign-in + `list_my_companies` (200) served by v4. All correlated in Workers Logs (5/5 rays per phase; see phase rows). |
 | Duration / anomalies | Baseline `2026-12-21T18:04:31Z`; Step 1 `2026-12-21T18:05:04Z-18:05:13Z` (~9 s); Step 2 `2026-12-22T05:18:37Z-05:19:10Z`; Step 3 promotion `2026-12-22T05:22:07Z-05:22:14Z` and test through `05:23:34Z`; Step 4 restore `2026-12-22T05:23:49Z-05:23:57Z` and test through `05:24:51Z`; final state check `2026-12-22T05:25:01Z`. No command failures, ignored overrides, retries, or anomalies occurred; overnight pause between Step 1 and Step 2 was only for missing authenticated staging admin access and was resolved through the owner-approved Step 2 method amendment (MCP Inspector was rejected with `invalid_redirect_uri`; a temporary custom OAuth client completed normal sign-up and sign-in). |
-| Staging deploy target and staging CI deployment for candidate | `<A9/A11 evidence>` |
+| Staging deploy target and staging CI deployment for candidate | `PASS` for candidate `C` (`0cce94dd4eccf363efe53fba361cfcd880b4d4ab`): A9 `PASS` — CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862, job `deploy-staging`, step "Check deploy target (staging)" success for `learn-mcp-step-18@0.2.0`; Hyperdrive `2389da9e57cf4139bf0e10101c1bb6ed` (staging) and the expected database use the same Neon host (host matches; no connection string; no separate resource-distinctness claim). A11 `PASS` — same CI run: `verify-step-18` success, `deploy-staging` success with "Deploy complete", staging URL `https://learn-mcp-step-18-staging.learn-mcp-steps.workers.dev`, Current Version ID `342b6a4f-e2c9-4976-a98c-ba2cf108a742`, and deterministic `eval-staging` actually ran and succeeded; Cloudflare deployments list shows deployment `75725c79-90c0-422e-a0e6-128952441150` serving that version at 100%. See rows A9 and A11. |
 | Production rollback target version ID (record only; do not run a production drill) | `<version-id or none>` |
 | Gradual rollout plan / owner-approved thresholds (if used) | Owner approval recorded in this section: staging only, Steps 1-4 (add at 0%, override test, promote to 100%, restore v4 to 100%); exact steps in [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md#replacement-version-recovery-drill-pass) |
 
@@ -313,6 +315,13 @@ normal request stayed on v4; Step 3 promoted replacement to 100% in deployment
 Original direct rollback remains `BLOCKED` by Cloudflare error 10220; this drill does not restore
 the old secret value. No bypass, secret/schema/cloud-config/code change, commit, or push occurred;
 normal staging auth/OAuth rows were created (see staging data note below).
+
+**Historical record note:** The replacement-version recovery drill ran on pre-`C` versions
+(`ea855c2` baseline, v4 `773ae18b-865a-4604-aa77-5c841565883a`, replacement
+`b9a13168-0485-42cf-b9e5-a5a529e21a6d`). Staging now serves candidate `C`'s version
+`342b6a4f-e2c9-4976-a98c-ba2cf108a742` at 100% in deployment
+`75725c79-90c0-422e-a0e6-128952441150`. The drill is a historical operational record, not
+evidence for candidate `C` (`0cce94dd4eccf363efe53fba361cfcd880b4d4ab`).
 
 ### Replacement-version recovery drill (PASS)
 
@@ -469,16 +478,16 @@ from the approved plan.
 
 | Gate | Status | Evidence / finding reference |
 | --- | --- | --- |
-| All required automated/CI checks green for exact candidate `C` | `NOT RUN` | Includes mandatory fail-closed deterministic staging evaluation (A5, A7, A11); paid LLM evals waived by owner decision 2026-12-21 |
+| All required automated/CI checks green for exact candidate `C` | `PARTIAL` | A1–A4 `PASS`, A6 `PASS`, A7 `PASS`, A9 `PASS`, A11 `PASS`; A5 `PARTIAL`, so not all required checks are green. Includes mandatory fail-closed deterministic staging evaluation (A5, A7, A11); paid LLM evals waived by owner decision 2026-12-21. |
 | Workers.dev HTTPS URL policy verified for production (owner decision 2026-12-21; former B-1 custom-domain requirement waived) | `NOT RUN` / `BLOCKED` | Accepted policy: HTTPS `workers.dev` `publicUrl`, distinct staging/production hosts, no custom domain required; production placeholders still block until resources configured; run A9/A10 |
-| Mandatory deterministic staging evaluation (paid LLM eval waived by owner decision 2026-12-21; former B-2) | `NOT RUN` | Requires actual `deploy-staging` `deployed == 'true'` and deterministic `eval-staging` success for `C`; CI must fail closed on missing `DEPLOY_DATABASE_URL` or check failure; run A5, A7, A11 |
-| Staging actually deployed (`deploy-staging` output `deployed == 'true'`) and deterministic `eval-staging` succeeded for exact `C` | `NOT RUN` / `BLOCKED` | **I-2**: need matching SHA, URL, Worker version ID, and successful deterministic `eval-staging`; green workflow alone is insufficient |
-| Database-dependent cross-tenant/RLS suite green against staging | `NOT RUN` | Required by alternative verification method component 4 (A8) |
-| Staging deploy-target check (`DEPLOY_DATABASE_URL` or `.dev.vars.staging`, M-1) and distinct resources/secrets confirmed | `NOT RUN` / `BLOCKED` | **M-1**: staging database URL prerequisite not committed |
+| Mandatory deterministic staging evaluation (paid LLM eval waived by owner decision 2026-12-21; former B-2) | `PASS` | A11 `PASS` (CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862: `deploy-staging` "Deploy complete", version `342b6a4f-e2c9-4976-a98c-ba2cf108a742`, `eval-staging` actually ran and succeeded) and A7 `PASS` (10/10 on-topic in top 3 with document and line, 2/2 off-topic abstained, "All metrics pass"); A5 snapshot dry run passed (30/30 cases, 9 connector cases, 31 tools; row remains `PARTIAL` for missing live `tools/list` comparison). Caveat from A7: retrieval eval ran in "Embeddings mode: test (deterministic, no network)" with 36 passages in a session-local temp schema — no Workers AI and not the real staging policy data; it validates retrieval logic and abstention, not real-embedding quality. |
+| Staging actually deployed (`deploy-staging` output `deployed == 'true'`) and deterministic `eval-staging` succeeded for exact `C` | `PASS` | A11 `PASS`: CI run https://github.com/mahnooransari78/learn-mcp/actions/runs/51020953862 for `head_sha` `0cce94dd4eccf363efe53fba361cfcd880b4d4ab`; `deploy-staging` success with "Deploy complete", staging URL `https://learn-mcp-step-18-staging.learn-mcp-steps.workers.dev`, Current Version ID `342b6a4f-e2c9-4976-a98c-ba2cf108a742` (matches Cloudflare 100% deployment `75725c79-90c0-422e-a0e6-128952441150`); `eval-staging` ran and succeeded (its workflow `if` requires `deploy-staging.outputs.deployed == 'true'`). See row A11. |
+| Database-dependent cross-tenant/RLS suite green against staging | `WAIVED` | **`WAIVED` by owner decision (Mahnoor Ansari):** A8 was not an original Step 18 requirement; it was added to the alternative verification method and is dropped. Replaced by the manual tenant-safety cases in the cross-client test plan and the `REVIEW.md` tenant isolation review. Residual risk: the database-level RLS suite was not run against staging for `C`; CI offline tests and Worker tests still cover tenant isolation partially. |
+| Staging deploy-target check (`DEPLOY_DATABASE_URL` or `.dev.vars.staging`, M-1) and distinct resources/secrets confirmed | `PARTIAL` | A9 `PASS` per the `check:deploy-target -- --mode staging` CI step output for `learn-mcp-step-18@0.2.0` (Hyperdrive `2389da9e57cf4139bf0e10101c1bb6ed` (staging) and the expected database use the same Neon host; host matches, no connection string; no separate resource-distinctness claim). Separate confirmation of distinct resources and secrets is `NOT RUN`. |
 | Tool/widget/schema/annotation verification complete | `NOT RUN` | Required by alternative verification method component 3 (A3, A5, section 5) |
 | Manual claude.ai, Claude Desktop, ChatGPT verification complete | `NOT RUN` | Required by alternative verification method component 5 (section 4) |
 | Original oracle comparison (waived by owner decision 2026-12-21) | `WAIVED` | Original procedure/baseline `NOT AVAILABLE`; never record original oracle `PASS` |
-| Alternative verification method for waived oracle (owner decision 2026-12-21) | `NOT RUN` | Section 6; all six components required; any missing/failed/unrun component blocks production |
+| Alternative verification method for waived oracle (owner decision 2026-12-21) | `NOT RUN` | Section 6; the five remaining components required (`PASS`), component 4 `WAIVED` by owner decision; any missing/failed/unrun remaining component blocks production |
 | Automated browser check | `NOT AVAILABLE` | Manual verification required |
 | Practice rollback complete on staging | `PASS` | Owner approved staging-only replacement-version recovery drill (approval received 2026-12-21T17:55Z UTC). Steps 1-4 completed 2026-12-21T18:05:04Z-2026-12-22T05:24:51Z UTC: replacement `b9a13168-0485-42cf-b9e5-a5a529e21a6d` tested via override, promoted to 100% (`3fe70369-c429-4ad2-b959-84b164eaa926`), then v4 `773ae18b-865a-4604-aa77-5c841565883a` restored to 100% in `93050b33-fb42-443d-95dc-2737f8f38bf7`. Authenticated `/mcp` OAuth sign-in plus one read-only `list_my_companies` call succeeded at each phase and was correlated in Workers Logs by `$workers.scriptVersion.id` and `$metadata.rayId`; final state 2026-12-22T05:25:01Z UTC shows v4 100%, tracked tree clean. Original direct rollback remains blocked by Cloudflare error 10220 (`ENTERPRISE_APP_DATABASE_URL`); see section 8. |
 | Zero open blocking findings | `NOT RUN` | B-1 and B-2 accepted/waived by owner decision 2026-12-21; no candidate-specific findings resolved or verification run yet |
@@ -564,8 +573,8 @@ not verification results for a candidate commit. Re-check them at release time:
 - **Owner decision 3 (original oracle comparison waived):** no original oracle procedure or
   baseline was found (`NOT AVAILABLE`); the original oracle comparison is `WAIVED` by owner
   decision and must never be marked `PASS`. The required replacement is the owner-approved
-  alternative verification method in section 6, which is `NOT RUN` until all six evidence
-  components are recorded for `C`.
+  alternative verification method in section 6, which is `NOT RUN` until the five remaining
+  evidence components are recorded for `C` (component 4 is `WAIVED` by owner decision).
 - **IMPORTANT I-1:** Automatic push-to-`main` staging deployment is a CI staging deployment,
   not an approved production release. Production approval remains separate.
 - **IMPORTANT I-2:** A green CI workflow alone does not prove staging was deployed or

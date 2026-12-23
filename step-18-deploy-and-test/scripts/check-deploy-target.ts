@@ -20,6 +20,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertDeploymentQueueConfig } from "../config/deployment-check.ts";
 import {
   environments,
   isMode,
@@ -201,7 +202,9 @@ try {
   }
   checkHostname(mode, env);
   checkDistinctResources();
+  const wranglerText = readFileSync(join(root, "wrangler.jsonc"), "utf8");
   checkWranglerDevSync(environments.development);
+  assertDeploymentQueueConfig(wranglerText);
 
   const hyperdriveId = env.hyperdriveId;
   const output = execFileSync(

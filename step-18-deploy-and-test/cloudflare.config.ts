@@ -16,104 +16,28 @@
 // with `cf workers secrets update <NAME> --worker <WORKER_NAME>` (or pass
 // --secrets-file to cf deploy). Never put a secret in this file.
 //
-// The Worker code stays the same in every environment: the same binding names (DB,
-// SETTINGS_CACHE, HYPERDRIVE, AI, USER_STATE, SALES_REPORT, ORDER_IMPORTS, EVENTS,
-// BETTER_AUTH_URL, BETTER_AUTH_SECRET, MCP_CONFIRMATION_SECRET and
-// ENTERPRISE_APP_DATABASE_URL) point at that environment's own resources.
+// The Worker code stays the same in every environment: the same binding and var names
+// (DB, SETTINGS_CACHE, HYPERDRIVE, AI, USER_STATE, SALES_REPORT, ORDER_IMPORTS, EVENTS,
+// EVENTS_QUEUE_NAME, ORDER_IMPORTS_QUEUE_NAME, BETTER_AUTH_URL, BETTER_AUTH_SECRET,
+// MCP_CONFIRMATION_SECRET and ENTERPRISE_APP_DATABASE_URL) point at that environment's
+// own resources. Queue bindings, routing vars, triggers, and DLQs come from
+// queueDeploymentFor(env) through config/worker-config.ts, so they match
+// config/environments.ts.
 
-import { bindings, defineConfig, exports, triggers, type WorkerConfig } from "cf/config";
+import { defineConfig } from "cf/config";
 import * as entrypoint from "./src/index.ts" with { type: "cf-worker" };
-import { environments, type EnvironmentResources } from "./config/environments.ts";
-
-function configFor(env: EnvironmentResources): { worker: WorkerConfig } {
-  return {
-    worker: {
-      name: env.workerName,
-      entrypoint,
-      compatibilityDate: "2026-12-17",
-      // Custom domains are attached by cf deploy. This bootcamp uses workers.dev, so
-      // domains is empty and workersDev is true; set both in config/environments.ts to
-      // move a mode to a custom domain without touching the Worker code.
-      domains: env.domains,
-      workersDev: env.workersDev,
-      env: {
-        DB: bindings.d1({ id: env.d1.id, name: env.d1.name }),
-        SETTINGS_CACHE: bindings.kv({ id: env.kvNamespaceId }),
-        // Shared tier goes through Hyperdrive (pooled, caching disabled, least
-        // privilege app_connector role). The dedicated tier uses
-        // ENTERPRISE_APP_DATABASE_URL, the secret below.
-        HYPERDRIVE: bindings.hyperdrive({ id: env.hyperdriveId }),
-        AI: bindings.ai(),
-        // The Durable Object and Workflow classes are exported by this same Worker;
-        // each environment's Worker gets its own namespace and workflow.
-        USER_STATE: bindings.durableObject({
-          worker: env.workerName,
-          exportName: "UserState",
-        }),
-        SALES_REPORT: bindings.workflow({
-          name: env.workflowName,
-          worker: env.workerName,
-          exportName: "GenerateSalesReportWorkflow",
-        }),
-        ORDER_IMPORTS: bindings.queue({ name: env.queues.orderImports }),
-        EVENTS: bindings.queue({ name: env.queues.events }),
-        // Better Auth builds OAuth callback URLs and checks Origin headers against
-        // this origin. Locally .dev.vars overrides it with http://localhost:8787.
-        BETTER_AUTH_URL: bindings.text(env.publicUrl),
-        BETTER_AUTH_SECRET: bindings.secret(),
-        MCP_CONFIRMATION_SECRET: bindings.secret(),
-        ENTERPRISE_APP_DATABASE_URL: bindings.secret(),
-      },
-      exports: {
-        UserState: exports.durableObject({ storage: "sqlite" }),
-        GenerateSalesReportWorkflow: exports.workflow({ name: env.workflowName }),
-      },
-      triggers: [
-        triggers.queue({
-          name: env.queues.orderImports,
-          maxBatchSize: 5,
-          maxBatchTimeout: 10,
-          maxRetries: 5,
-          retryDelay: 60,
-          deadLetterQueue: env.queues.orderImportsDlq,
-        }),
-        triggers.queue({
-          name: env.queues.events,
-          maxBatchSize: 10,
-          maxBatchTimeout: 5,
-          maxRetries: 5,
-          retryDelay: 30,
-          deadLetterQueue: env.queues.eventsDlq,
-        }),
-      ],
-      observability: {
-        enabled: true,
-        headSamplingRate: 1,
-        // OAuth callbacks carry a code and state in the query string; drop the
-        // whole query rather than rely on Wrangler's credential-name heuristics.
-        redactQueryString: true,
-        logs: {
-          invocationLogs: true,
-          persist: true,
-        },
-        traces: {
-          enabled: true,
-          persist: true,
-        },
-      },
-    },
-  };
-}
+import { environments } from "./config/environments.ts";
+import { workerConfigFor } from "./config/worker-config.ts";
 
 export default defineConfig(({ mode }) => {
   switch (mode) {
     case "development":
     case undefined:
-      return configFor(environments.development);
+      return workerConfigFor(environments.development, entrypoint);
     case "staging":
-      return configFor(environments.staging);
+      return workerConfigFor(environments.staging, entrypoint);
     case "production":
-      return configFor(environments.production);
+      return workerConfigFor(environments.production, entrypoint);
     default:
       // An unknown mode must not quietly deploy the development Worker.
       throw new Error(

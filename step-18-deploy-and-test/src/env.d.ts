@@ -7,6 +7,10 @@ declare namespace Cloudflare {
     BETTER_AUTH_SECRET: string;
     // The Worker's origin, for example https://learn-mcp-step-07.<you>.workers.dev
     BETTER_AUTH_URL: string;
+    // The queue names this deployment consumes (one pair per environment). The Worker's
+    // queue handler routes on these instead of a hard-coded development queue name.
+    EVENTS_QUEUE_NAME: string;
+    ORDER_IMPORTS_QUEUE_NAME: string;
     // Neon owner connection string: migrations and seeding only. It has BYPASSRLS,
     // so the Worker must never use it.
     DATABASE_URL: string;
