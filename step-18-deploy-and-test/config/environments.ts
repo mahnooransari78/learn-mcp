@@ -106,9 +106,9 @@ export const environments: Record<Mode, EnvironmentResources> = {
     publicUrl: "https://learn-mcp-step-18-production.learn-mcp-steps.workers.dev",
     domains: [],
     workersDev: true,
-    d1: { id: "REPLACE_WITH_PRODUCTION_D1_DATABASE_ID", name: "learn-mcp-step-18-auth-production" },
-    kvNamespaceId: "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID",
-    hyperdriveId: "REPLACE_WITH_PRODUCTION_HYPERDRIVE_ID",
+    d1: { id: "c7584e49-664a-4f87-a976-8029f972956c", name: "learn-mcp-step-18-auth-production" },
+    kvNamespaceId: "95dd7ef429c44e3a83e28473f8cf86a1",
+    hyperdriveId: "5f153fd7e58e4872bed48fbafc8b7701",
     workflowName: "sales-report-step-18-production",
     queues: {
       orderImports: "order-imports-step-18-production",
