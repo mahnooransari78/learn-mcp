@@ -54,13 +54,14 @@ const EXPECTED_TOOLS = [
 ].sort();
 
 // The tools that name a widget in their definition, and the resource that must exist for
-// it. start_sales_report and get_report_status also open task-status, but they attach it to
-// the task result rather than to the definition, so a client only shows it once a task
-// exists; the Node handler tests cover that result shape.
+// it. Every report tool also names task-status here, so a client can render the widget
+// before a task handle or report result exists.
 const TOOL_WIDGETS: Record<string, string> = {
   list_orders: "ui://stockroom/orders-table.html",
   get_sales_summary: "ui://stockroom/sales-chart.html",
+  get_report_status: "ui://stockroom/task-status.html",
   show_order_form: "ui://stockroom/order-form.html",
+  start_sales_report: "ui://stockroom/task-status.html",
 };
 
 const WIDGET_URIS = [

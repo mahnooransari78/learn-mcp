@@ -1,3 +1,4 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { CallToolResult, McpServer, ScopeChallengeHandler, ServerContext } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import { confirmableOutput, confirmationTokenSchema, type ConfirmationService } from "../confirmation";
@@ -11,6 +12,7 @@ import { logDatabaseFailure, reportStoreFailureMessage, safeErrorMessage, toolEr
 import { enforceWriteLimit } from "./write-limit";
 import { clientSupportsTasks } from "../tasks/register";
 import { TASK_POLL_INTERVAL_MS, TASK_TTL_MS } from "../tasks/store";
+import type { AppToolConfig } from "./app-tool-config";
 import { widgetUri } from "../ui/widgets";
 
 // A calendar year and an optional scheduled start. The date is validated with the same
@@ -62,6 +64,8 @@ const OutputSchema = z.object({
   pollIntervalMs: z.number().optional().describe("Suggested polling interval in milliseconds."),
 });
 
+const Output = confirmableOutput(OutputSchema);
+
 export function registerStartSalesReport(
   server: McpServer,
   confirmation: ConfirmationService,
@@ -70,33 +74,36 @@ export function registerStartSalesReport(
   workflow: Workflow<ReportParams>,
   scopeChallenge?: ScopeChallengeHandler,
 ) {
-  server.registerTool(
-    "start_sales_report",
-    {
-      title: "Start a full-year sales report",
-      description:
-        "Use for a full-year report the company keeps, not for a quick chart: for totals by " +
-        "month, product or customer use get_sales_summary. It starts a paid Workflow in the " +
-        "background: every order in the year is read in pages and the revenue is totalled by " +
-        "month, product and customer. The tool returns a report ID immediately; call get_report_status " +
-        "with that ID to see the current step and, when the report is ready, its totals. " +
-        "Omit year to use the most recent year that has orders. Starting a report uses a " +
-        "write and paid background compute, so start one when the user asks for a report, " +
-        "not to test the tool. The person is asked to confirm, and to type REPORT back, " +
-        "before the run starts. Only this company's orders are read, and the run re-checks " +
-        "the caller's membership before it starts.",
-      inputSchema: InputSchema,
-      outputSchema: confirmableOutput(OutputSchema),
-      annotations: {
-        readOnlyHint: false,
-        destructiveHint: false,
-        // Every call starts a new run with a new ID, so repeating it is not the same as
-        // calling it once.
-        idempotentHint: false,
-        openWorldHint: false,
-      },
-      scopeChallenge,
+  const config: AppToolConfig<typeof InputSchema, typeof Output> = {
+    title: "Start a full-year sales report",
+    description:
+      "Use for a full-year report the company keeps, not for a quick chart: for totals by " +
+      "month, product or customer use get_sales_summary. It starts a paid Workflow in the " +
+      "background: every order in the year is read in pages and the revenue is totalled by " +
+      "month, product and customer. The tool returns a report ID immediately; call get_report_status " +
+      "with that ID to see the current step and, when the report is ready, its totals. " +
+      "Omit year to use the most recent year that has orders. Starting a report uses a " +
+      "write and paid background compute, so start one when the user asks for a report, " +
+      "not to test the tool. The person is asked to confirm, and to type REPORT back, " +
+      "before the run starts. Only this company's orders are read, and the run re-checks " +
+      "the caller's membership before it starts.",
+    inputSchema: InputSchema,
+    outputSchema: Output,
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      // Every call starts a new run with a new ID, so repeating it is not the same as
+      // calling it once.
+      idempotentHint: false,
+      openWorldHint: false,
     },
+    _meta: { ui: { resourceUri: widgetUri("task-status") } },
+    ...(scopeChallenge ? { scopeChallenge } : {}),
+  };
+  registerAppTool(
+    server,
+    "start_sales_report",
+    config,
     async (input, ctx?: ServerContext) => {
       // Check the schedule before the confirmation: a bad date must not ask the person to
       // confirm a run that cannot start.
@@ -224,6 +231,7 @@ export function registerStartSalesReport(
           status: "queued" as const,
           year,
         },
+        _meta: { ui: { resourceUri: widgetUri("task-status") } },
       };
 
       // When the client supports the Tasks extension, return a task handle instead of

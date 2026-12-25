@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ConnectionError, Connecting, Waiting, WidgetShell, useWidget } from "./lib/app";
 import { formatAmount } from "./lib/format";
+import { taskStatusView, type TaskStatusValue } from "./lib/task-status";
 
 /**
  * The shape of task status data as returned by start_sales_report (task result)
@@ -10,13 +11,7 @@ import { formatAmount } from "./lib/format";
  */
 type TaskStatusData = {
   report_id?: string;
-  status?:
-    | "queued"
-    | "working"
-    | "input_required"
-    | "completed"
-    | "failed"
-    | "cancelled";
+  status?: TaskStatusValue;
   year?: number | null;
   taskId?: string;
   resultType?: "task";
@@ -165,18 +160,44 @@ function TaskProgress(data: TaskStatusData) {
 
 /** Renders an input-required state (confirmation or approval). */
 function TaskInputRequired(data: TaskStatusData) {
+  const awaitingApproval = data.status === "awaiting_approval";
+  const awaitingConfirmation = data.status === "awaiting_confirmation";
+
   return (
     <div className="task-status task-status-input">
       <h2>Report {data.report_id}</h2>
       <p>
-        This report is waiting for your input before it can proceed.{" "}
+        {awaitingApproval
+          ? "This report is waiting for a company admin to approve it before it can be published."
+          : awaitingConfirmation
+            ? "This report is waiting for your confirmation before it can be built."
+            : "This report is waiting for your input before it can proceed."}{" "}
         {data.year != null ? `Year: ${data.year}` : null}
       </p>
       <p className="widget-muted">
-        Check your client for the confirmation or approval form, then submit it to continue.
+        {awaitingApproval
+          ? "A company admin can publish it with approve_report."
+          : awaitingConfirmation
+            ? "Answer the confirmation the client shows for this task, then check the status again."
+            : "Check your client for the confirmation or approval form, then submit it to continue."}
       </p>
     </div>
   );
+}
+
+function stoppedMessage(status: TaskStatusValue | undefined): string {
+  switch (status) {
+    case "no_data":
+      return "No report was built: that year has no orders.";
+    case "refused":
+      return "The report was refused.";
+    case "expired":
+      return "The report expired before it was approved.";
+    case "cancelled":
+      return "The report was cancelled.";
+    default:
+      return "The report could not be completed.";
+  }
 }
 
 /** Renders a failed or cancelled state. */
@@ -185,7 +206,7 @@ function TaskFailed(data: TaskStatusData) {
     <div className="task-status task-status-failed">
       <h2>Report {data.report_id}</h2>
       <p className="widget-error">
-        {data.error ?? "The report could not be completed."}
+        {data.error ?? stoppedMessage(data.status)}
       </p>
     </div>
   );
@@ -199,16 +220,14 @@ function TaskStatus() {
 
   if (!result.status && !result.report_id) return <Waiting />;
 
-  switch (result.status) {
-    case "completed":
+  switch (taskStatusView(result.status)) {
+    case "summary":
       return ReportSummary(result);
-    case "failed":
-    case "cancelled":
+    case "stopped":
       return TaskFailed(result);
-    case "input_required":
+    case "input":
       return TaskInputRequired(result);
-    case "queued":
-    case "working":
+    case "progress":
     default:
       return TaskProgress(result);
   }

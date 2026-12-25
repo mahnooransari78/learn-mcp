@@ -16,6 +16,7 @@ import type { UserState } from '../src/user-state/durable-object.js';
 import type { ReportParams } from '../src/workflows/params.js';
 import { reportParamsSchema } from '../src/workflows/params.js';
 import { REPORT_APPROVAL_EVENT } from '../src/workflows/approval.js';
+import { widgetUri } from '../src/ui/widgets.js';
 import {
   getReport,
   markReportAwaitingConfirmation,
@@ -52,6 +53,11 @@ type ToolResult = {
   isError?: boolean;
   content: Array<{ type: string; text: string }>;
   structuredContent?: unknown;
+  _meta?: { ui?: { resourceUri?: string } };
+};
+
+type ToolConfig = {
+  _meta?: { ui?: { resourceUri?: string } };
 };
 
 // The secret the confirmation states are signed with in these tests. It never leaves this
@@ -64,6 +70,20 @@ const CONFIRMATION_SECRET = 'report-tool-test-confirmation-secret-0123456789';
 const alwaysConfirm = {
   check: async () => ({ confirmed: true as const }),
 } as unknown as ConfirmationService;
+
+function configsFor(identity: Identity, workflow: Workflow<ReportParams>) {
+  const configs = new Map<string, ToolConfig>();
+  const server = {
+    registerTool(name: string, config: ToolConfig) {
+      configs.set(name, config);
+    },
+  } as unknown as McpServer;
+
+  const ctx: TenantContext = { connectionString: databaseUrl!, orgId: identity.orgId };
+  registerStartSalesReport(server, alwaysConfirm, identity, ctx, workflow);
+  registerGetReportStatus(server, identity, ctx, workflow);
+  return configs;
+}
 
 // The tool modules import no Workers-only code, so a tiny object is enough for registerTool.
 // The database context is built from the identity's company, exactly as src/server.ts builds
@@ -206,6 +226,29 @@ function fakeWorkflow(status: InstanceStatus['status'] = 'queued') {
   } as unknown as Workflow<ReportParams>;
   return { workflow, created, events };
 }
+
+test('the report tools declare the task-status widget on the definition and result', async () => {
+  const { workflow } = fakeWorkflow();
+  const configs = configsFor(ALICE, workflow);
+
+  // A host reads the widget binding from the tool definition before any call, so both
+  // tools must name task-status there, not only in the result.
+  assert.equal(
+    configs.get('start_sales_report')?._meta?.ui?.resourceUri,
+    widgetUri('task-status'),
+  );
+  assert.equal(
+    configs.get('get_report_status')?._meta?.ui?.resourceUri,
+    widgetUri('task-status'),
+  );
+
+  const started = await call(ALICE, workflow, 'start_sales_report', { year: 2024 });
+  assert.equal(started._meta?.ui?.resourceUri, widgetUri('task-status'));
+  const reportId = (started.structuredContent as { report_id: string }).report_id;
+
+  const status = await call(ALICE, workflow, 'get_report_status', { report_id: reportId });
+  assert.equal(status._meta?.ui?.resourceUri, widgetUri('task-status'));
+});
 
 test('start_sales_report creates one instance for the caller and returns its id', async () => {
   const { workflow, created } = fakeWorkflow();

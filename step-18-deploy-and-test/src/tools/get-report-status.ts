@@ -1,3 +1,4 @@
+import { registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import type { McpServer, ScopeChallengeHandler } from "@modelcontextprotocol/server";
 import * as z from "zod/v4";
 import type { TenantContext } from "../db/tenant";
@@ -13,6 +14,7 @@ import {
   type ReportStatus,
 } from "../workflows/report-store";
 import { logDatabaseFailure, toolError } from "./errors";
+import type { AppToolConfig } from "./app-tool-config";
 import { widgetUri } from "../ui/widgets";
 
 const InputSchema = z.object({
@@ -259,26 +261,29 @@ export function registerGetReportStatus(
   workflow: Workflow<ReportParams>,
   scopeChallenge?: ScopeChallengeHandler,
 ) {
-  server.registerTool(
-    "get_report_status",
-    {
-      title: "Get sales report status",
-      description:
-        "Report progress and result for one sales report started by start_sales_report: the " +
-        "current step, any error, and, when the report is ready, a short summary of the " +
-        "year's revenue, months, top products and top customers. Members see their own runs; " +
-        "company admins can check any run in the company. Only the signed-in company's " +
-        "reports are visible, and the report ID is required. Read-only.",
-      inputSchema: InputSchema,
-      outputSchema: OutputSchema,
-      annotations: {
-        readOnlyHint: true,
-        destructiveHint: false,
-        idempotentHint: true,
-        openWorldHint: false,
-      },
-      scopeChallenge,
+  const config: AppToolConfig<typeof InputSchema, typeof OutputSchema> = {
+    title: "Get sales report status",
+    description:
+      "Report progress and result for one sales report started by start_sales_report: the " +
+      "current step, any error, and, when the report is ready, a short summary of the " +
+      "year's revenue, months, top products and top customers. Members see their own runs; " +
+      "company admins can check any run in the company. Only the signed-in company's " +
+      "reports are visible, and the report ID is required. Read-only.",
+    inputSchema: InputSchema,
+    outputSchema: OutputSchema,
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
     },
+    _meta: { ui: { resourceUri: widgetUri("task-status") } },
+    ...(scopeChallenge ? { scopeChallenge } : {}),
+  };
+  registerAppTool(
+    server,
+    "get_report_status",
+    config,
     async (input) => {
       // Admins may look after any run in their company, because they are the ones who will
       // approve one. Everyone else sees only their own runs: an ID that belongs to a
