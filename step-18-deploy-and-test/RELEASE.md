@@ -2,7 +2,7 @@
 
 This file is the operational rollback reference extracted from `RELEASE_CHECKLIST.md` section 6. It does not duplicate release versioning, rollout, or pre-release gate procedures; those remain in `RELEASE_CHECKLIST.md` and `REVIEW.md`.
 
-**Current status:** the staging-only replacement-version recovery drill is `PASS` (completed 2026-12-22, staging only). Production has not been deployed, and this procedure does not approve production. Original direct rollback to the staging v3 version remains `BLOCKED` by Cloudflare error `10220` after the `ENTERPRISE_APP_DATABASE_URL` secret change.
+**Current status:** the staging-only replacement-version recovery drill is `PASS` (completed 2026-12-22, staging only). Production has not been deployed, and this procedure does not approve production. Original direct rollback to the staging v3 version remains `BLOCKED` by Cloudflare error `10220` after the `ENTERPRISE_APP_DATABASE_URL` secret change. A DRAFT release plan for candidate `C` is in [`RELEASE_PLAN.md`](RELEASE_PLAN.md) (not approved); it includes the first-release no-previous-version/rollback limitation and the remaining production gates. On 2026-12-26 the release owner accepted the first-release no-rollback limitation with fix-forward recovery (or an owner-approved replacement version built under current production bindings); the release plan and production approval remain unapproved/unrecorded.
 
 ## Safety rules
 
@@ -15,7 +15,7 @@ This file is the operational rollback reference extracted from `RELEASE_CHECKLIS
 
 ## Emergency production rollback
 
-Use this procedure only after production exists and a release must be reverted. For the first production release there is no previous production version; record that limitation in the release plan before rollout.
+Use this procedure only after production exists and a release must be reverted. For the first production release there is no previous production version, so this rollback procedure has no target; that limitation is recorded in the DRAFT release plan [`RELEASE_PLAN.md`](RELEASE_PLAN.md) section 2 and was accepted by the release owner on 2026-12-26 with recovery by fix-forward or an owner-approved replacement version built under current production bindings. The release plan itself remains DRAFT/unapproved and production is not deployed.
 
 1. Stop the rollout and notify the release owner.
 2. Identify the last known-good production version ID:
@@ -62,7 +62,7 @@ No bypass, secret change, schema/migration change, or cloud configuration change
 
 Normal rollback to the original staging v3 version `b9ff75a7-9b7f-4c03-84dd-30e5f6e9061d` is rejected by Cloudflare with error `10220` because `ENTERPRISE_APP_DATABASE_URL` changed after v3 was deployed. The replacement-version drill does **not** remove this limitation and did not bypass deployment checks.
 
-Cloudflare rejected the old version because its recorded bindings no longer match the current environment. The supported recovery path in this repository was to upload a replacement version containing the exact approved v3 executable code with the current v4 bindings/secrets inherited. If a direct rollback to an older version is blocked for the same reason, do not force or bypass the check; either use a replacement version built under the current bindings (with owner approval) or fix forward. For production, plan secret rotation and rollback-target compatibility before rollout so this limitation does not strand the release.
+Cloudflare rejected the old version because its recorded bindings no longer match the current environment. The supported recovery path in this repository was to upload a replacement version containing the exact approved v3 executable code with the current v4 bindings/secrets inherited. If a direct rollback to an older version is blocked for the same reason, do not force or bypass the check; either use a replacement version built under the current bindings (with owner approval) or fix forward. For production, plan secret rotation and rollback-target compatibility before rollout so this limitation does not strand the release. For the first production release there is no prior version to roll back to; the owner accepted on 2026-12-26 that recovery is fix-forward or an owner-approved replacement version built under current production bindings (see [`RELEASE_PLAN.md`](RELEASE_PLAN.md) section 2).
 
 ## Staging replacement-version recovery drill (PASS)
 

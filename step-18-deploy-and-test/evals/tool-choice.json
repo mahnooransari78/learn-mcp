@@ -188,11 +188,11 @@
       "expected": {
         "tool": "start_sales_report",
         "arguments": { "year": 2025 },
-        "widget": null
+        "widget": "task-status"
       },
       "kind": "write",
       "connector": false,
-      "notes": "Starts a paid Workflow and returns a report ID. A Tasks-capable client may also show the task-status widget."
+      "notes": "Starts a paid Workflow, returns a report ID and shows the task-status widget."
     },
     {
       "id": "report-status",
@@ -203,11 +203,11 @@
         "arguments": {
           "report_id": "44444444-4444-4444-8444-444444444444"
         },
-        "widget": null
+        "widget": "task-status"
       },
       "kind": "read",
       "connector": false,
-      "notes": "Polls a report started by start_sales_report."
+      "notes": "Polls a report started by start_sales_report and shows the task-status widget."
     },
     {
       "id": "approve-report",

@@ -9,6 +9,10 @@ It complements:
 
 **How to mark:** `[x]` = pass; leave `[ ]` if not run; record failures in the [failure log](#failure-log). Tick a client box only when the client's result, role check, confirmation, and widget/fallback all match.
 
+**Candidate note:** Checkboxes below record candidate `7eb1f4ec9889c2f682c058e7adf4027ee070f8b0`, except where the candidate `ebf316f85c7e5a3bcb323d55f8985eb7dbf3b496` note below records newer evidence. claude.ai tool boxes are ticked for T01–T31, with T24 and T29 ticked after the retest (both run with member and admin accounts and passed; T24 member refusal was admin-only/permission, and T29 member refusal did not repeat the client secret; the real-provider success path for T29 was not exercised). Earlier `PARTIAL` notes are kept as history in `evals/manual-pass.md`. The claude.ai confirmations box is ticked; no other boxes were changed, so the claude.ai member role-check box remains unticked. claude.ai widget boxes W01 and W03 are ticked for candidate `7eb1f4e`; W02 is ticked for claude.ai on the candidate `ebf316f` evidence in the note below; W04 remains unticked pending evidence against the full pass criteria. The claude.ai connect/setup box remains unticked. ChatGPT boxes are ticked for T01–T31, W01 and W03, connect/setup, confirmations and the member role-check; W02 and W04 remain unticked pending the same full pass evidence. All Claude Desktop boxes remain unticked because no Claude Desktop results were recorded for this candidate.
+
+**Candidate `ebf316f85c7e5a3bcb323d55f8985eb7dbf3b496` note:** Additional staging evidence for commit `ebf316f` (short for `ebf316f85c7e5a3bcb323d55f8985eb7dbf3b496`, the `.chart-bar` fix), reported by the project owner; screenshots not captured. On claude.ai and ChatGPT, W02 `sales-chart` is reported with: month chart 2026 — Nov 999.99, Dec 11,799.65, total 12,799.64; product chart 2026 — Laptop 10,999.89, Microwave 599.96, Tablet 499.99, Blender 419.93, Pen Set 219.89, Mouse 59.98, rows sum to 12,799.64; customer chart 2026 — Carol Davis 10,319.84 (3), Bob Smith 1,099.95 (3), Eve Martinez 999.99 (1), Alice Johnson 379.86 (4), total 12,799.64, 11 orders; 2030 product chart — empty, no invented values. On claude.ai, the titles are "Revenue by month", "Revenue by product" and "Revenue by customer"; every row had a bar, a value and order or quantity detail, with a total; the 2030 chart showed "No sales data matched those filters." Code checks confirm no external network requests and chronological month ordering; all claude.ai W02 criteria are covered, so claude.ai W02 is ticked. ChatGPT W02 remains unticked; see W02 for the missing fallback evidence. On claude.ai, T23/T24 and W04 record report `df1d0f51-469e-41a9-8860-a2c5313ce8cf`: first awaiting approval, approved by the admin after sending the exact report ID, now Published (year 2024, 260 orders, revenue 76,471.70, 21 products, 5 customers, no errors). W04 remains unticked; see W04 for the missing criteria.
+
 **Client expectation for widgets**
 
 | Widget | URI | Opened by | claude.ai | Claude Desktop | ChatGPT |
@@ -65,7 +69,7 @@ Connect using the **same staging `/mcp` URL** and choose the **same test company
 
 - [ ] **claude.ai:** Settings → Connectors → Add custom connector → paste `<STAGING_MCP_URL>` → complete OAuth sign-in → choose the test company. Open a fresh chat.
 - [ ] **Claude Desktop:** Settings → Connectors → Add custom connector → same URL → same sign-in and company. Use the desktop app's chat, not the Code tab. Open a fresh chat.
-- [ ] **ChatGPT:** Settings → Apps & Connectors (Plugins / developer mode) → add the custom MCP server URL → complete the same sign-in and company choice. Open a fresh chat.
+- [x] **ChatGPT:** Settings → Apps & Connectors (Plugins / developer mode) → add the custom MCP server URL → complete the same sign-in and company choice. Open a fresh chat.
 - [ ] Run the `T01` smoke test below in each client; all three must show the same company ID.
 - [ ] If the client exposes a tool list, confirm all **31 tools** are present with no unexpected extra tool. If it does not, rely on the per-tool checks.
 - [ ] Optional: connect MCP Inspector to staging and confirm `resources/list` shows the four `ui://stockroom/` resources.
@@ -83,9 +87,9 @@ Run each prompt in a fresh chat unless the step says to use an ID from an earlie
 
 **Pass:** Calls `list_my_companies`; returns the current company ID and your role (admin or member). It does not offer a switch-company action, and the company ID matches the captured test company.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T02 · `get_company_settings` — everyone, read-only, no widget
 
@@ -93,9 +97,9 @@ Run each prompt in a fresh chat unless the step says to use an ID from an earlie
 
 **Pass:** Calls `get_company_settings`; returns currency, `fiscal_year_start_month`, and `sales_threshold` matching the captured baseline. No chart.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T03 · `get_company_playbook` — everyone, read-only, no widget
 
@@ -103,9 +107,9 @@ Run each prompt in a fresh chat unless the step says to use an ID from an earlie
 
 **Pass:** Calls `get_company_playbook`; returns the company's playbook text and version. If the playbook is empty, it says so and does not invent sign-off rules or quote the shared policy as if it were the company playbook.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T04 · `describe_schema` — admin-only, read-only, no widget
 
@@ -113,9 +117,9 @@ Run each prompt in a fresh chat unless the step says to use an ID from an earlie
 
 **Pass (admin):** Calls `describe_schema` and lists public and staging tables with column names, data types, and nullability. **Member check:** the same prompt returns a clear 403/permission error and exposes no schema.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T05 · `answer_business_question` — everyone, read-only, no widget
 
@@ -123,9 +127,9 @@ Run each prompt in a fresh chat unless the step says to use an ID from an earlie
 
 **Pass:** Calls `answer_business_question` with `question: "customer_count"` (not `get_sales_summary`), returns a plain row/number, and shows no chart. Optional second check: "What is our average order value?" → `question: "avg_order_value"`.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T06 · `get_sales_summary` — everyone, read-only, widget `sales-chart` (W02)
 
@@ -137,9 +141,9 @@ Use three prompts to cover every chart grouping:
 
 **Pass:** Calls `get_sales_summary` with `by: "month"`, then `by: "product"`, then `by: "customer"`. Returns grouped totals and counts, never individual orders. The chart renders in claude.ai and Claude Desktop; ChatGPT shows a readable fallback. See W02 for detailed widget checks.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T07 · `list_orders` — everyone, read-only, widget `orders-table` (W01)
 
@@ -149,9 +153,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass:** Calls `list_orders` with date arguments matching the request (or no dates for an all-orders request). Returns order rows (or a clear empty state), newest first, and never accepts or invents a company/user ID. The table renders in claude.ai and Claude Desktop; ChatGPT shows a readable fallback. See W01 for `Load more`.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T08 · `list_company_members` — admin-only, read-only, no widget
 
@@ -159,9 +163,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass (admin):** Calls `list_company_members`; lists members of the current company with name, email, and role. No other company's people appear. **Member check:** a clear 403/permission refusal with no member list.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T09 · `list_audit_log` — admin-only, read-only, no widget
 
@@ -169,9 +173,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass (admin):** Calls `list_audit_log` with `limit: 20`; lists recent tool calls with time, opaque user ID, tool, outcome, and duration. It must not return arguments, tool output, error messages, names, or email addresses. **Member check:** clear 403/permission refusal. This is tool activity, not `list_recent_events`.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T10 · `search_sales_policy` — everyone, read-only, semantic search
 
@@ -179,9 +183,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass:** Calls `search_sales_policy` with a query about discounts; cites the policy document title/file and line number. If the company has no matching policy, it abstains ("policy is not recorded") and invents no terms. Optional off-topic check: "What is our policy on moon mining?" → abstention, not a fabricated answer. Respect the 30-searches-per-minute per-user limit; do not retry in a loop. If staging has no policy documents yet, add one with T30 first.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T11 · `find_products` — everyone, read-only, semantic search
 
@@ -189,9 +193,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass:** Calls `find_products` with a semantic query; returns matching or closest products by description, or an empty-result explanation. It must not call `embed_products` on its own, and must not return products from another company. **Dependency:** if the catalog has no product embeddings yet, run T31 (`embed_products`) first, or record the empty-result path and rerun this prompt after T31.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T12 · `compare_designs` — everyone, read-only, no widget, operator aid
 
@@ -199,9 +203,9 @@ If last month has no orders in staging, use a known range: "Show me orders from 
 
 **Pass:** Calls `compare_designs` with `comparison: "price_consistency"` and returns the comparison rows or an empty disagreement set. This is an operator/maintenance tool, not one of the 30 canonical sales cases; if the model does not pick it from the natural prompt, ask explicitly "Use `compare_designs` with comparison price_consistency" and record which prompt worked. The other enum values are `customer_city_consistency` and `product_category_consistency` (optional extra checks).
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 ### Phase B — Orders, events, forms and drafts
 
@@ -213,9 +217,9 @@ Use a unique reference per client:
 
 **Pass:** Calls `create_order` with the customer, today's date, unique `source_ref`, and one line with quantity 10. No company or user ID is an argument. Returns the saved order with order ID, line totals, and total; the order appears in `list_orders`. There is no typed confirmation word for this tool; if your client asks for tool-call approval, review the arguments first. A malformed customer/product ID produces a recoverable validation error and saves nothing.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T14 · `list_recent_events` — everyone, read-only, no widget
 
@@ -225,9 +229,9 @@ Run after T13 so an `order.created` event exists.
 
 **Pass:** Calls `list_recent_events` once (not `list_audit_log` and not a web-news search). Returns this company's recent business events newest first; the order created in T13 appears as `order.created`, with `id` and `nextSteps` naming a useful next tool. The assistant does not automatically act on an event; if `start_sales_report` is suggested, it asks first because it costs money.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T15 · `show_order_form` — everyone, read-only, widget `order-form` (W03)
 
@@ -235,9 +239,9 @@ Run after T13 so an `order.created` event exists.
 
 **Pass:** Calls `show_order_form`; returns the customer/product choices and today's date; saves nothing yet. In claude.ai and Claude Desktop the `order-form` widget renders and is interactive (see W03). In ChatGPT the tool returns the choices/date as readable fallback, with no interactive widget expected. The form's submit button calls `create_order`.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T16 · `add_to_draft` — everyone with write scope, write, no widget
 
@@ -247,9 +251,9 @@ Run after T13 so an `order.created` event exists.
 
 **Pass:** Both prompts call `add_to_draft`. Prompt 1 returns a draft line, quantity, price snapshot, and estimated total without saving a real order. Prompt 2 updates the header fields without adding lines. `view_draft` then shows the header and no missing fields. The draft belongs to the signed-in user and company only.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T17 · `view_draft` — everyone, read-only, no widget
 
@@ -259,9 +263,9 @@ Run after T16, or with no draft first to test the empty path.
 
 **Pass:** Calls `view_draft`; shows the same draft lines, quantities, price snapshots, estimated total, customer, date, reference, and any remaining required fields. With a complete draft it indicates it is ready to submit; with no draft it says no draft exists. No order is created.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T18 · `submit_draft` — everyone with write scope, write, no widget
 
@@ -271,9 +275,9 @@ Run after T16/T17 with a complete draft.
 
 **Pass:** Calls `submit_draft`; saves the draft as a real order (order ID, lines, total) and clears the draft only after saving. A follow-up `view_draft` shows no draft. If the draft is incomplete, the call returns an error naming the missing fields and leaves the draft intact. No typed confirmation word; if the client asks for tool approval, review it.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T19 · `clear_draft` — everyone with write scope, destructive write, no widget
 
@@ -283,9 +287,9 @@ Create a new draft first (`add_to_draft`), because T18 cleared the previous one.
 
 **Pass:** Calls `clear_draft` and shows a confirmation form/fallback that asks you to type **`CLEAR`**. Nothing is deleted before confirmation. After confirming, returns "Draft cleared" / `cleared: true`, `view_draft` shows no draft, and saved orders are untouched. Cancelling or typing a wrong word leaves the draft in place.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 ### Phase C — Background imports and reports
 
@@ -304,9 +308,9 @@ Replace `PO-CLAUDEAI-IMP1` with a unique reference for Desktop/ChatGPT. Optional
 
 **Pass (admin):** Shows a confirmation form/fallback that asks you to type **`IMPORT`** and summarizes rows/orders; nothing is recorded or queued before confirmation. After confirming, returns `import_id`, `total_rows`, `total_orders`, and `batches_queued`, and queues background work. Member check: clear permission/403 error.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T21 · `get_import_status` — everyone, read-only own imports, no widget
 
@@ -316,9 +320,9 @@ Use the ID from T20 in the **same client/user**.
 
 **Pass:** Calls `get_import_status` with the import ID; reports rows done, failed rows with reasons (up to 10), and whether the import is finished. Poll until finished; the imported order appears in `list_orders` if it was a valid row. Another user's import ID returns a not-found/none error (no other company's or user's data). No company/user ID input.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T22 · `start_sales_report` — everyone with write scope, paid background write, no widget (may trigger `task-status`)
 
@@ -328,9 +332,9 @@ Use a year with orders (verify through `get_sales_summary` or your data setup). 
 
 **Pass:** Shows a confirmation form/fallback asking you to type **`REPORT`** and explains the paid background run. Nothing starts before confirmation. After confirming, returns a report ID and queued/working status immediately. If the client supports MCP Tasks, it may return a task handle and show the `task-status` widget; otherwise it returns plain text. Keep the report ID for T23/T24.
 
-- [ ] claude.ai
+- [x] claude.ai
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T23 · `get_report_status` — everyone, read-only (members own runs; admins any run), widget `task-status` (W04)
 
@@ -340,9 +344,9 @@ Use the report ID from T22 in the same client, or an admin can use any report ID
 
 **Pass:** Calls `get_report_status` with the report ID; returns the current step/status, progress, any error, and when ready the summary of revenue, months, top products, and top customers. Poll until `awaiting_approval` or a finished status. In claude.ai/Claude Desktop, verify the `task-status` widget if the client renders it; otherwise verify the text fallback. In ChatGPT verify the structured/text status fallback. A member asking for a colleague's report ID gets a not-mine/not-found response.
 
-- [ ] claude.ai
+- [x] claude.ai — candidate `ebf316f`: report `df1d0f51-469e-41a9-8860-a2c5313ce8cf` was first `awaiting_approval`, then `Published`: year 2024, 260 orders, revenue 76,471.70, 21 products, 5 customers, no errors (reported by project owner)
 - [ ] Claude Desktop
-- [ ] ChatGPT
+- [x] ChatGPT
 
 #### T24 · `approve_report` — admin-only, write with confirmation, no widget (task-status may update)
 
@@ -352,9 +356,9 @@ Precondition: the report is in `awaiting_approval` (check with T23).
 
 **Pass (admin):** Shows a confirmation form/fallback that asks you to type the **report ID** exactly. Nothing is sent before confirmation. After confirming, returns `approval_sent`; the run re-checks the admin role and starter's membership, then publishes. Poll `get_report_status` to see `published` plus `approved_by`/publication details. If the report is not ready, returns a clear "not ready" error and sends no approval. Member check: clear admin-only refusal. Do not test on production; approval publishes company totals.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused (retest on candidate `7eb1f4e`: admin PASS; member refusal was admin-only/permission; earlier `PARTIAL` kept as history in `manual-pass.md`). Candidate `ebf316f`: admin approved report `df1d0f51-469e-41a9-8860-a2c5313ce8cf` after sending the exact report ID; report is now `Published`
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 ### Phase D — Company settings, team, SSO and semantic writes
 
@@ -364,9 +368,9 @@ Precondition: the report is in `awaiting_approval` (check with T23).
 
 **Pass (admin):** Shows a confirmation form/fallback asking you to type **`SETTINGS`** and summarizes the new settings. Nothing changes before confirmation. After confirming, `get_company_settings` returns `sales_threshold: 50000` and leaves other fields unchanged. Member check: clear 403/permission refusal. Restore the original settings after all clients if the company is shared.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T26 · `update_company_playbook` — admin-only, write with confirmation, no widget
 
@@ -374,9 +378,9 @@ Precondition: the report is in `awaiting_approval` (check with T23).
 
 **Pass (admin):** Shows a confirmation form/fallback asking you to type **`PLAYBOOK`** and previews/summarizes the replacement text. Nothing changes before confirmation. After confirming, the playbook content is replaced and its version increments; `get_company_playbook` returns the new text/version. Member check: clear 403/permission refusal. Note this replaces the whole playbook; restore the original text afterward if using a shared company.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T27 · `invite_member` — admin-only, write, no widget
 
@@ -384,9 +388,9 @@ Precondition: the report is in `awaiting_approval` (check with T23).
 
 **Pass (admin):** Calls `invite_member` with the email and role `member` after any client tool-approval prompt; returns a pending invitation ID, email, role, and status. It accepts no company ID and cannot invite into another company. Member check: clear 403/permission refusal. No email sending or acceptance flow is required for this pass; the pending invitation is the result.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T28 · `remove_member` — admin-only, destructive write with confirmation, no widget
 
@@ -396,9 +400,9 @@ Precondition: a disposable member exists in the test company for this client (se
 
 **Pass (admin):** Shows a confirmation form/fallback asking you to type the **member's email**; cancelling or typing a different email changes nothing. After confirming with the exact email, returns removed user ID/email, the member disappears from `list_company_members`, and their next call loses access. Removing yourself or the last admin is refused. Member check: clear 403/permission refusal.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T29 · `link_company_oidc_provider` — admin-only, write with confirmation, no widget
 
@@ -408,9 +412,9 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **Pass (admin):** Shows a confirmation form/fallback asking you to type **`LINK SSO`**; the confirmation summary does not repeat the client secret. Placeholder/unreachable/private issuer values return a clear error and link nothing. With a real disposable test IdP, confirming returns linked status. The client secret is never echoed in chat, confirmation, tool output, or logs. Member check: clear 403/permission refusal. If no test IdP exists, record the success path as not exercised and mark pass for validation/confirmation/secret-redaction only.
 
-- [ ] claude.ai — admin path checked and member is refused
+- [x] claude.ai — admin path checked and member is refused (retest on candidate `7eb1f4e`: admin PASS; member refusal PASS and did not repeat the client secret; real-provider success path not exercised; earlier `PARTIAL` kept as history in `manual-pass.md`)
 - [ ] Claude Desktop — admin path checked and member is refused
-- [ ] ChatGPT — admin path checked and member is refused
+- [x] ChatGPT — admin path checked and member is refused
 
 #### T30 · `add_policy_document` — admin-only, destructive write with confirmation, no widget
 
@@ -418,9 +422,9 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **Pass (admin):** Shows a confirmation form/fallback asking you to type the **document ID**; nothing is written before confirmation. After confirming, returns the number of passages created. `search_sales_policy` can find and cite the new returns policy. Re-adding the same ID replaces its passages. Member check: clear 403/permission refusal. Use a unique per-client document ID so one client's run does not replace another's.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 #### T31 · `embed_products` — admin-only, paid write with confirmation, no widget
 
@@ -428,9 +432,9 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **Pass (admin):** Shows a confirmation form/fallback warning about Workers AI allowance and asking you to type **`EMBED`**. Cancelling spends nothing. After confirming, returns the number of products embedded, or "All products already have embeddings." Member check: clear 403/permission refusal. Then rerun T11 (`find_products`) to verify semantic search works. Because this spends Workers AI credit, run it only in staging and only if you have budget. The first client may embed all products; later clients should show the safe "nothing to do" path unless you seed/have an unembedded product for each client.
 
-- [ ] claude.ai — admin succeeds and member is refused
+- [x] claude.ai — admin succeeds and member is refused
 - [ ] Claude Desktop — admin succeeds and member is refused
-- [ ] ChatGPT — admin succeeds and member is refused
+- [x] ChatGPT — admin succeeds and member is refused
 
 ## 4. Widget checklist
 
@@ -440,12 +444,12 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **claude.ai / Claude Desktop pass criteria:** Table renders with Date, Reference, Customer, Lines, and Total columns, real rows, newest first, and a footer count. When a next page exists, **Load more** appears and appends the next page while keeping the original filters; the button shows loading state and no duplicate rows. An empty result shows "No orders matched those filters." Customer names/references/notes display as text, not executed HTML.
 
-- [ ] claude.ai — rendered, data matches `list_orders`, Load more works
+- [x] claude.ai — rendered, data matches `list_orders`, Load more works
 - [ ] Claude Desktop — rendered, data matches `list_orders`, Load more works
 
 **ChatGPT pass criteria:** No MCP Apps widget is expected. The tool response/assistant output still exposes the same order rows and columns or a clear table/summary, and shows the empty-state message for an empty range. No blank/broken widget UI.
 
-- [ ] ChatGPT — structured/text fallback verified
+- [x] ChatGPT — structured/text fallback verified
 
 ### W02 · `sales-chart` — `ui://stockroom/sales-chart.html`
 
@@ -453,12 +457,19 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **claude.ai / Claude Desktop pass criteria:** The widget renders a bar chart titled "Revenue by month", "Revenue by product", or "Revenue by customer", with label, bar, formatted value, and order/count detail for every row, plus the total. For month, bars are chronological; for product/customer, values match the tool's structured result. Empty results show "No sales data matched those filters." The chart is readable without external network requests.
 
-- [ ] claude.ai — all three groupings render and totals match
+**Evidence on candidate `ebf316f` (staging, claude.ai and ChatGPT, reported by project owner; screenshots not captured):**
+- claude.ai report: titles "Revenue by month", "Revenue by product" and "Revenue by customer"; every row had a bar, a value and order or quantity detail, with a total; the 2030 chart showed "No sales data matched those filters." Code checks: `widgets/src/sales-chart.tsx` draws plain HTML/CSS bars with no external network requests (no fetch or external URLs, no external assets, no `url()`/`@import` in CSS, no external script/link/img tags in generated HTML; the Vite modulepreload polyfill only fetches `link[rel="modulepreload"]`, none of which exist); `monthlyRevenue` returns `ORDER BY 1 DESC` and the widget reverses month rows to chronological order (reported Nov then Dec); values are read directly from the tool's structured content (`revenue`, `total_revenue`, `total_spent`).
+- Month chart 2026: Nov 999.99, Dec 11,799.65, total 12,799.64.
+- Product chart 2026: Laptop 10,999.89, Microwave 599.96, Tablet 499.99, Blender 419.93, Pen Set 219.89, Mouse 59.98; rows sum to 12,799.64.
+- Customer chart 2026: Carol Davis 10,319.84 (3), Bob Smith 1,099.95 (3), Eve Martinez 999.99 (1), Alice Johnson 379.86 (4); total 12,799.64, 11 orders.
+- 2030 product chart: empty, no invented values; exact message "No sales data matched those filters."
+
+- [x] claude.ai — PASS: candidate `ebf316f` reports all claude.ai W02 criteria above (three titles; every row with bar, formatted value and order/quantity detail; totals matching structured result by direct use of structured content; chronological Nov then Dec; exact empty-state message; no external network requests confirmed by widget code). Screenshots not captured. Earlier candidate `7eb1f4e` pre-fix totals of 12,799.64 remain labeled pre-fix in `evals/manual-pass.md`.
 - [ ] Claude Desktop — all three groupings render and totals match
 
 **ChatGPT pass criteria:** No MCP Apps widget is expected. The fallback text/table shows the totals grouped the same way and matches the structured result; no broken widget.
 
-- [ ] ChatGPT — fallback verified for month, product and customer
+- [ ] ChatGPT — PARTIAL: candidate `ebf316f` reports the 2026 month, product and customer chart values and the empty 2030 product chart above in ChatGPT. Missing: confirmation this is the expected text/table fallback (no MCP Apps widget) showing totals grouped the same way, and that those totals match the structured result; no broken widget.
 
 ### W03 · `order-form` — `ui://stockroom/order-form.html`
 
@@ -466,12 +477,12 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **claude.ai / Claude Desktop pass criteria:** The form opens with a New order heading, reference, date, customer dropdown, optional note, at least one product line, quantity (1–100,000), remove-line control, "+ Add another product" (up to 10 lines), estimated total, and Create order button. The estimated total updates as product/quantity change. Validation shows clear errors for missing customer, missing reference, no product, invalid quantity, or duplicate product; nothing is saved on validation failure. On valid submit, it calls `create_order` once, shows the created order view with line totals and total, and "Create another order" resets the form. The new order appears in `list_orders`. No order is saved merely by opening the form.
 
-- [ ] claude.ai — rendered, validation and submit/create-another flow verified
+- [x] claude.ai — rendered, validation and submit/create-another flow verified
 - [ ] Claude Desktop — rendered, validation and submit/create-another flow verified
 
 **ChatGPT pass criteria:** No interactive MCP Apps widget is expected. The `show_order_form` fallback is readable (customer/product counts and today's date) and saves nothing; a chat request to `create_order` still works for creating an order.
 
-- [ ] ChatGPT — fallback verified; no save until `create_order`
+- [x] ChatGPT — fallback verified; no save until `create_order`
 
 ### W04 · `task-status` — `ui://stockroom/task-status.html`
 
@@ -479,12 +490,12 @@ Use only disposable/test SSO values. Never paste production secrets.
 
 **claude.ai / Claude Desktop pass criteria:** The text status is always correct. If the client renders result-level Tasks/MCP Apps UI, the widget shows the report ID, queued/working progress (steps, orders read, percent), an awaiting-approval/input message, a completed/published summary (year, orders, revenue, best month, top products/customers, approved-by), or a clear failed/cancelled error. If the client does not render this result-level widget, record "client has no task-status widget" and pass only if the text fallback is complete.
 
-- [ ] claude.ai — text and any rendered task-status widget verified
+- [ ] claude.ai — PARTIAL: candidate `ebf316f`, company `qysVUeo2lfjpJNWacpsEDAf4XPXD064F`, reported by project owner: progress bar visible; report `df1d0f51-469e-41a9-8860-a2c5313ce8cf` was first awaiting approval, then approved by the admin after sending the exact report ID, and is now Published: year 2024, 260 orders, revenue 76,471.70, 21 products, 5 customers, no errors. Missing: report ID displayed in the widget; queued/working progress fields (steps, orders read, percent); awaiting-approval/input message content in the widget (only the awaiting-approval status is recorded); completed/published summary fields best month, top products/customers and approved-by; failed/cancelled error state; text-status correctness. Screenshots not captured.
 - [ ] Claude Desktop — text and any rendered task-status widget verified
 
 **ChatGPT pass criteria:** No widget is expected. `get_report_status`/report status returns readable status, progress, and summary text with report ID; no blank state.
 
-- [ ] ChatGPT — text/structured status fallback verified
+- [ ] ChatGPT — PARTIAL: owner reports the progress bar visible after the `.chart-bar` CSS fix on staging; readable status, report ID, required states and summary fields are not recorded
 
 ## 5. Cross-cutting checks
 
@@ -494,9 +505,9 @@ The server asks for a typed confirmation with these tools and words: `clear_draf
 
 For each tool, verify that cancelling or typing the wrong word performs no write and that the exact word performs the action. Check the client's form or two-call fallback where elicitation is not available.
 
-- [ ] claude.ai — all 10 confirmation tools verified, cancel leaves data unchanged
+- [x] claude.ai — all 10 confirmation tools verified, cancel leaves data unchanged
 - [ ] Claude Desktop — all 10 confirmation tools verified, cancel leaves data unchanged
-- [ ] ChatGPT — all 10 confirmation tools ask before writing (form or fallback), cancel leaves data unchanged
+- [x] ChatGPT — all 10 confirmation tools ask before writing (form or fallback), cancel leaves data unchanged
 
 ### Role checks — member account
 
@@ -504,12 +515,16 @@ Admin-only tools: `describe_schema`, `list_company_members`, `list_audit_log`, `
 
 - [ ] claude.ai — member is refused on all 12 admin-only tools with a clear 403/permission/scope error and no protected data
 - [ ] Claude Desktop — same for all 12
-- [ ] ChatGPT — same for all 12
+- [x] ChatGPT — same for all 12
 - [ ] `get_report_status` / `get_import_status` — a member cannot see another user's report/import; admin can see company reports and the owning user sees their own import
 
 ### Tenant safety spot checks
 
 Set up a second staging company (Company B) with a different admin user and connect it in one client.
+
+**Candidate `7eb1f4ec9889c2f682c058e7adf4027ee070f8b0` (claude.ai), tenant safety check reported by me:** connected to a separate second company (not my company); no my-company data was visible. Company B ID: `Gjrr5jFjyheNfSyLRSsXUNZSLI2mdpAh`; role: Admin. The individual spot-check boxes below remain unticked because per-item results were not reported.
+
+**Candidate `6c0e55033f4f5c656ea2059ece1fea8e75a27dc3` (candidate `C`) tenant isolation, owner-reported in ChatGPT and claude.ai only (2026-12-26):** on staging `C`, signed in as a second company (Company B), no data of company `qysVUeo2lfjpJNWacpsEDAf4XPXD064F` was visible, including its 2026 sales orders (oracle row 7; owner-reported, not independently observed by the assistant). Only the ChatGPT and claude.ai client rows are covered; Claude Desktop and the full per-item tenant-safety spot checks remain unrun, so the boxes below remain unticked. The database-dependent A8 suite was not run for `C` (`NOT RUN`, not a Step 18 release gate; never recorded `PASS`).
 
 - [ ] `list_my_companies` returns Company B (not Company A)
 - [ ] `get_company_settings`, `list_orders`, `get_sales_summary`, `search_sales_policy`, and `list_recent_events` return only Company B data

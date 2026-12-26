@@ -269,9 +269,8 @@ placeholders remain blocking until real, separate resources are configured and v
     fail-closed and must be actually run and verified for candidate `C`. B-2 is **accepted
     by owner decision**, not fixed or verified.
   - **Other current limitations.** CI does not enforce `REVIEW.md` approval,
-    `VERIFICATION.md`, the owner-approved alternative verification method replacing the
-    waived oracle comparison, or manual cross-client browser evidence; those are process
-    gates described in the release documents.
+    `VERIFICATION.md`, the original oracle comparison, or manual cross-client browser
+    evidence; those are process gates described in the release documents.
 
 ## 5. MCP surfaces
 
@@ -382,20 +381,21 @@ These are facts about this checkout, not waivers of the rules above:
    and recorded.
 4. **Staging database host needs local/CI configuration (MINOR M-1).** `check:deploy-target --
    --mode staging` needs `.dev.vars.staging` or `DEPLOY_DATABASE_URL`; these are not committed.
-5. **Original oracle comparison waived by owner decision (2026-12-21); alternative
-   verification method required.** No original oracle comparison procedure, command,
-   baseline, pass criterion, or artifact was found in the repository or its Git history, so
-   the original oracle comparison is recorded `WAIVED` (source status `NOT AVAILABLE`) and
-   never `PASS`. The deterministic retrieval evaluation and optional LLM evals are not
-   oracle comparisons. The required replacement is the owner-approved release-evidence
-   triangulation method in
-   [`docs/agentic-app-verification.md`](docs/agentic-app-verification.md#31-oracle-comparison--waived-by-owner-decision-alternative-verification-method)
-   and `VERIFICATION.md` section 6: offline/Worker/architecture checks; actual staging
-   deployment with deterministic `eval-staging` success; tool/widget/schema/annotation
-   review against live staging and the snapshot; staging cross-tenant/RLS suite; fresh manual
-   cross-client expected-outcome pass in claude.ai, Claude Desktop, and ChatGPT for all 31
-   tools and 4 widgets; and reviewer spot-check. Its status is `NOT RUN` until recorded for a
-   candidate; any missing/failed/stale/unrun component blocks production.
+5. **Original oracle comparison (course procedure) is the sole oracle-verification gate and
+   is `PASS` for candidate `C`.** Following
+   [`docs/agentic-app-verification.md`](docs/agentic-app-verification.md), the project owner
+   works out each oracle answer another way (Neon SQL Editor on branch `step-18-staging`) and
+   the app-side tool results and widget/text outputs are compared with those 12 unchanged
+   answers under the match rule (money exact to the cent, counts and names exact, no other
+   company's data). Rows 1–6 and 8–12 were observed fresh on `C` in claude.ai on 2026-12-25;
+   row 7 is owner-reported on `C` at staging in ChatGPT and claude.ai on 2026-12-26, signed
+   in as a second company (Company B): no data of Company A
+   `qysVUeo2lfjpJNWacpsEDAf4XPXD064F` was visible, including its 2026 sales orders (not
+   independently observed). All 12 rows meet the match rule, so the original oracle
+   comparison is recorded `PASS` in `VERIFICATION.md` section 6. The deterministic retrieval
+   evaluation and optional LLM evals are not oracle comparisons. Remaining required checks
+   (live staging `tools/list` comparison and reviewer catalogue review, full manual
+   cross-client pass, reviewer spot-check) still block production until complete.
 6. **No browser automation exists.** Playwright, Puppeteer, Selenium, WebDriver, Cypress, and
    browser-check scripts are absent. Widget rendering, confirmations, OAuth sign-in, and
    cross-client behavior are verified manually in claude.ai, Claude Desktop, and ChatGPT.
@@ -413,9 +413,8 @@ These are facts about this checkout, not waivers of the rules above:
 9. **CI gates are partial.** The workflow runs the offline step-18 checks and the
    deterministic staging evaluation gate (`eval-staging`); the paid Anthropic LLM eval
    requirement is waived (owner decision 2026-12-21) and optional LLM steps are non-gating.
-   CI does not enforce `REVIEW.md` approval, the owner-approved alternative verification
-   method replacing the waived oracle comparison, the database-dependent tenancy tests, or
-   manual browser/client checks, and a push run can skip staging deployment/evaluation when
+   CI does not enforce `REVIEW.md` approval, the original oracle comparison, the
+   database-dependent tenancy tests, or manual browser/client checks, and a push run can skip staging deployment/evaluation when
    credentials are absent (I-2). Those remain required release gates in the release
    documents for candidate `C`. Automatic push-to-`main` staging deployment is not an
    approved production release (I-1).

@@ -32,6 +32,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Apply the D1 control-plane migration the router reads on every request.
+    setupFiles: ["./test/setup.ts"],
     // Several tests make 20 back-to-back MCP calls through workerd to prove the write
     // limiter. That is more than Vitest's 5-second default allows on a loaded machine, so
     // give every Worker test a realistic ceiling; a real hang still fails the run.

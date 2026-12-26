@@ -43,8 +43,12 @@ const GetTaskParams = z.object({
 
 const UpdateTaskParams = z.object({
   taskId: z.string().describe("The task handle to update."),
+  // Optional here because the 2026-07-28 transport lifts top-level `inputResponses`
+  // out of params before the handler runs, exposing it as ctx.mcpReq.inputResponses.
+  // The handler reads either place.
   inputResponses: z
     .record(z.string(), z.unknown())
+    .optional()
     .describe("Responses to outstanding input requests, keyed by request identifier."),
 });
 
@@ -93,6 +97,21 @@ function taskResponse(task: TaskState) {
       : {}),
     ...(task.inputRequests !== undefined ? { inputRequests: task.inputRequests } : {}),
   };
+}
+
+// Whether answering one of a task's outstanding input requests is allowed by the caller's
+// CURRENT company role. Publishing a report is an admin action: the admin:members scope is
+// checked at the transport, this check is the database role, and the Workflow re-checks the
+// role again at publish time. A non-outstanding key is ignored by the caller, so this runs
+// only over the requests that are actually being answered.
+export function taskInputRoleRefusal(
+  identity: Pick<Identity, "role">,
+  answered: readonly string[],
+): string | undefined {
+  if (answered.includes("approve_report") && identity.role !== "admin") {
+    return "Only a company admin can approve a report.";
+  }
+  return undefined;
 }
 
 // Delivers an input response to the waiting Workflow instance. The user ID comes from the
@@ -221,9 +240,25 @@ export function registerTasks(
       // already answered, or superseded — so a stray key is skipped instead of failing
       // the whole call. Several requests can be outstanding at once in general; this
       // server parks a task on one gate at a time, so the loop normally delivers once.
-      const responses = params.inputResponses;
+      // Prefer params for direct callers and older transports; on 2026-07-28 the SDK
+      // lifts `inputResponses` into ctx.mcpReq, so read it there when absent.
+      const responses =
+        params.inputResponses ??
+        (ctx.mcpReq?.inputResponses as Record<string, unknown> | undefined);
+      if (!responses) {
+        throw new Error("tasks/update requires inputResponses keyed by request identifier.");
+      }
       const outstanding = Object.keys(task.inputRequests ?? {});
       const answered = outstanding.filter((requestKey) => requestKey in responses);
+
+      // Approval publishes a report for the whole company, so it is an admin action. The
+      // protocol resolver also requires the admin:members scope; this role check uses the
+      // current membership from the database and refuses before any event is sent. The
+      // Workflow checks the approver's role once more at publish time.
+      const roleRefusal = taskInputRoleRefusal(identity, answered);
+      if (roleRefusal) {
+        throw new Error(roleRefusal);
+      }
 
       for (const requestKey of answered) {
         await deliverInputResponse(

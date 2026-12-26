@@ -1,9 +1,16 @@
 ﻿import type { TenantTier } from '../tenant';
 import { withSpan } from '../telemetry';
+import { safeErrorDetails } from '../tools/errors';
 
 // One-company router. It resolves the verified company to the right Neon database
 // (shared tier -> shared Hyperdrive; dedicated tier -> that company's Hyperdrive).
 // Tool code only sees the resolved connection string and orgId; it never knows the tier.
+//
+// Routing is fail-closed. A company with no routing row uses the shared database (the
+// default for existing and newly created companies), but a D1 failure, a row with an
+// unknown tier, or a binding that does not match the tier is an error. It must never be
+// mistaken for "shared", because that would put a dedicated-tier company's data in the
+// shared database or quietly drop the enterprise isolation guarantee.
 
 export interface TenantRoute {
   orgId: string;
@@ -26,15 +33,27 @@ export interface TenantRouteEnv {
   ENTERPRISE_APP_DATABASE_URL?: string;
 }
 
+export class TenantRoutingError extends Error {
+  constructor(message: string, options?: { cause?: unknown }) {
+    super(message, options);
+    this.name = 'TenantRoutingError';
+  }
+}
+
 // Local/dev fallback when Hyperdrive bindings are absent (Wrangler local or tests).
+// The enterprise secret is deliberately not allowed to fall back to APP_DATABASE_URL:
+// a dedicated-tier company must never reach the shared database through a missing secret.
 function fallbackForBinding(binding: string, env: TenantRouteEnv): string | undefined {
-  if (binding === 'HYPERDRIVE_ENTERPRISE') return env.ENTERPRISE_APP_DATABASE_URL ?? env.APP_DATABASE_URL;
-  return env.APP_DATABASE_URL;
+  if (binding === 'HYPERDRIVE_ENTERPRISE') return env.ENTERPRISE_APP_DATABASE_URL;
+  if (binding === 'HYPERDRIVE') return env.APP_DATABASE_URL;
+  return undefined;
 }
 
 function bindingFromEnv(binding: string, env: TenantRouteEnv): string | undefined {
   if (binding === 'HYPERDRIVE') return env.HYPERDRIVE?.connectionString ?? fallbackForBinding(binding, env);
-  if (binding === 'HYPERDRIVE_ENTERPRISE') return env.HYPERDRIVE_ENTERPRISE?.connectionString ?? fallbackForBinding(binding, env);
+  if (binding === 'HYPERDRIVE_ENTERPRISE') {
+    return env.HYPERDRIVE_ENTERPRISE?.connectionString ?? fallbackForBinding(binding, env);
+  }
   return undefined;
 }
 
@@ -45,42 +64,75 @@ export interface TenantRecord {
 }
 
 export function normalizeTier(value: unknown): TenantTier {
-  return value === 'dedicated' ? 'dedicated' : 'shared';
+  if (value === 'shared' || value === 'dedicated') return value;
+  throw new TenantRoutingError(
+    `Unknown tenant tier ${JSON.stringify(value)}. Refusing to guess a database route.`,
+  );
 }
 
 export function normalizeBinding(value: unknown, tier: TenantTier): string {
-  if (typeof value === 'string' && /^[A-Z0-9_]{1,64}$/.test(value)) return value;
-  return tier === 'dedicated' ? 'HYPERDRIVE_ENTERPRISE' : 'HYPERDRIVE';
+  const expected = tier === 'dedicated' ? 'HYPERDRIVE_ENTERPRISE' : 'HYPERDRIVE';
+  if (value !== expected) {
+    throw new TenantRoutingError(
+      `Tenant binding ${JSON.stringify(value)} is not valid for tier ${tier}; expected ${expected}.`,
+    );
+  }
+  return expected;
 }
 
 /**
  * Look up the tenant's routing record in D1 (control plane).
- * Unknown tenants default to the shared tier. This keeps tool code tier-agnostic.
+ *
+ * A company with no row in `tenants` uses the shared tier. That is the documented default
+ * and keeps existing companies working. A failure to read D1 or an unexpected row value
+ * throws: the router never falls back to the shared database on error.
  */
 export async function lookupTenantRoute(db: D1Database, orgId: string): Promise<TenantRecord> {
+  let row: { org_id: string; tier: string; database_binding: string } | null;
   try {
-    const row = await db
+    row = await db
       .prepare('SELECT org_id, tier, database_binding FROM tenants WHERE org_id = ? LIMIT 1')
       .bind(orgId)
       .first<{ org_id: string; tier: string; database_binding: string }>();
-    const tier = normalizeTier(row?.tier);
-    return {
-      org_id: orgId,
-      tier,
-      database_binding: normalizeBinding(row?.database_binding, tier),
-    };
-  } catch {
-    // If the tenants table is missing (e.g. migrations not applied yet), default to shared.
+  } catch (error) {
+    console.error('tenant_route.lookup_failed', {
+      operation: 'tenant.route',
+      orgId,
+      ...safeErrorDetails(error),
+    });
+    throw new TenantRoutingError(
+      `Tenant routing lookup failed for company ${orgId}. Refusing to fall back to the shared database.`,
+      { cause: error },
+    );
+  }
+
+  if (!row) {
     return { org_id: orgId, tier: 'shared', database_binding: 'HYPERDRIVE' };
   }
+  if (row.org_id !== orgId) {
+    throw new TenantRoutingError(
+      `Tenant routing record for company ${orgId} has a mismatched org_id. Refusing to route.`,
+    );
+  }
+
+  const tier = normalizeTier(row.tier);
+  return {
+    org_id: orgId,
+    tier,
+    database_binding: normalizeBinding(row.database_binding, tier),
+  };
 }
 
 export function resolveTenantRoute(record: TenantRecord, env: TenantRouteEnv): TenantRoute {
   const connectionString = bindingFromEnv(record.database_binding, env);
   if (!connectionString) {
-    throw new Error(
+    const fallbackVar =
+      record.database_binding === 'HYPERDRIVE_ENTERPRISE'
+        ? 'ENTERPRISE_APP_DATABASE_URL'
+        : 'APP_DATABASE_URL';
+    throw new TenantRoutingError(
       `No database connection for tenant binding ${record.database_binding}. ` +
-        `Bind ${record.database_binding} (Hyperdrive) or set the matching APP_DATABASE_URL for local use.`,
+        `Bind ${record.database_binding} (Hyperdrive) or set ${fallbackVar} for local use.`,
     );
   }
   const route: TenantRoute = {
@@ -110,4 +162,3 @@ export async function routeTenant(orgId: string, env: TenantRouteEnv): Promise<T
     { 'db.system': 'cloudflare_d1', 'org.id': orgId.slice(0, 128) },
   );
 }
-

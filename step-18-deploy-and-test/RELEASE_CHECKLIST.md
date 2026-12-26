@@ -10,13 +10,24 @@ The full production release gate below applies before production approval.
 not owner-approved release policy and does not approve production. `REVIEW.md` is also a
 draft awaiting release-owner approval. Production is prohibited while any blocking finding
 is open or any required check is missing, failed, stale, unresolved, or not run. The release
-owner recorded three decisions on 2026-12-21 (see
+owner recorded two decisions on 2026-12-21 (see
 [Release-owner decisions](#release-owner-decisions)): accept `workers.dev` URLs instead of a
-custom domain, waive paid Anthropic LLM evals while keeping the deterministic staging
-evaluation mandatory and fail-closed in CI, and waive the unavailable oracle comparison in
-favor of the owner-approved alternative verification method. Those decisions resolve B-1,
-B-2, and the oracle prerequisite as **accepted/waived**; they do not approve production,
-resolve production resource placeholders, or mark any check `PASS`.
+custom domain, and waive paid Anthropic LLM evals while keeping the deterministic staging
+evaluation mandatory and fail-closed in CI. The original oracle comparison follows the course
+procedure as the sole oracle-verification gate; it is recorded `PASS` for candidate `C`
+(all 12 rows meet the match rule; rows 1–6 and 8–12 observed fresh on `C` in claude.ai on
+2026-12-25 and row 7 owner-reported in ChatGPT and claude.ai on 2026-12-26). On 2026-12-26
+the owner also recorded decisions for candidate `C`: F-001 closed for `C`, shared production
+enterprise database `WAIVED`, first-release no-rollback limitation accepted with fix-forward
+recovery, tainted branch retained quarantined, tenant isolation owner-reported in ChatGPT
+and claude.ai (no Company A data visible, including its 2026 sales orders; database-level A8
+`NOT RUN`, not a release gate), and staging report `4df2f14f` approved. The AI-assisted
+permissions/tenant-isolation/secrets review of 2026-12-26 recorded open Blocking findings
+`R-001` (protocol-face per-method scopes) and `R-005` (snapshot drift; live staging
+`tools/list` comparison `BLOCKED`) and Important findings `R-002`, `R-003`, `R-004` (not
+fixed or accepted). Those decisions resolve the items noted as **accepted/waived/subsumed**;
+they do not approve production, approve this checklist or the release plan, or mark any
+other check `PASS`.
 
 Related documents:
 
@@ -29,11 +40,14 @@ Related documents:
 - [`evals/manual-test-plan.md`](evals/manual-test-plan.md) and
   [`evals/manual-pass.md`](evals/manual-pass.md) — manual cross-client procedure and record.
 
-## Release-owner decisions (recorded 2026-12-21)
+## Release-owner decisions (recorded 2026-12-21 and 2026-12-26)
 
-The project owner approved these three release-owner decisions. They are recorded policy for
+The project owner approved these two release-owner decisions. They are recorded policy for
 this draft release process. They are not verification evidence and do not mark any required
-check `PASS`.
+check `PASS`. The original oracle comparison follows the course procedure
+([`docs/agentic-app-verification.md` in `panaversity/learn-mcp`](https://github.com/panaversity/learn-mcp/blob/main/docs/agentic-app-verification.md)
+and the local copy [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md))
+as the sole oracle-verification gate.
 
 1. **Accept Cloudflare `workers.dev` URLs instead of requiring a custom domain.**
    - **Rationale:** A custom domain is not required for this release; each environment can
@@ -62,69 +76,118 @@ check `PASS`.
      success and `deploy-staging` output `deployed == 'true'`. Its actual run and pass for
      candidate `C` must still be recorded. Optional LLM eval runs are supplementary only
      and never replace this gate.
-3. **Waive the unavailable original oracle comparison; require the owner-approved
-   alternative verification method.**
-   - **Rationale:** No original oracle comparison procedure, baseline, command, pass
-     criterion, or artifact exists in this repository or its Git history, so the original
-     comparison cannot be run. The replacement uses existing checks and recorded
-     expected-versus-observed evidence for the exact candidate.
-   - **Impact on release gates:** The oracle comparison is recorded as **`WAIVED` by owner
-     decision (2026-12-21)**, never `PASS`. The original procedure/baseline remains
-     `NOT AVAILABLE`. The **release-evidence triangulation** method in
-     [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md#31-oracle-comparison--waived-by-owner-decision-alternative-verification-method)
-     and [`VERIFICATION.md`](VERIFICATION.md) section 6 is now a required release gate:
-     for exact candidate `C`, all offline/Worker/architecture checks pass, staging is
-     actually deployed with deterministic `eval-staging` success, tool/widget/schema/
-     annotation review matches live staging and the snapshot, the staging cross-tenant/RLS
-     suite passes with connector roles, the fresh manual cross-client expected-outcome
-     pass covers all 31 tools and 4 widgets in claude.ai, Claude Desktop, and ChatGPT with
-     zero unexplained discrepancies, and the reviewer spot-checks the recorded evidence.
-     Its status remains `NOT RUN` until recorded for a candidate. Any missing, failed,
-     stale, `BLOCKED`, or unrun component blocks production.
+3. **Follow the original oracle comparison course procedure; it is the sole oracle gate.**
+   - **Rationale:** The original oracle comparison is defined by the course procedure
+     ([`docs/agentic-app-verification.md` in `panaversity/learn-mcp`](https://github.com/panaversity/learn-mcp/blob/main/docs/agentic-app-verification.md)):
+     the project owner works out each oracle answer another way (Neon SQL Editor on branch
+     `step-18-staging`) and the app-side tool result and widget/text output are compared with
+     that answer. The owner's 12 unchanged answers are recorded in `VERIFICATION.md` section 6.
+   - **Impact on release gates:** The original oracle comparison is the only
+     oracle-verification gate and is recorded `PASS` for candidate `C` in `VERIFICATION.md`
+     section 6: all 12 rows meet the match rule (money exact to the cent, counts and names
+     exact, no other company's data), with rows 1–6 and 8–12 observed fresh on `C` in
+     claude.ai on 2026-12-25 and row 7 owner-reported on `C` at staging in ChatGPT and
+     claude.ai on 2026-12-26 (signed in as a second company, Company B; no data of Company A
+     `qysVUeo2lfjpJNWacpsEDAf4XPXD064F` visible, including its 2026 sales orders). The
+     deterministic retrieval evaluation and optional LLM evals are not oracle comparisons.
+     Remaining required checks (live catalogue review, full manual pass, reviewer spot-check)
+     still apply. Any missing, failed, stale, `BLOCKED`, or unrun remaining required check
+     blocks production.
 
-**Current source gaps and blockers (checked 2026-12-20; owner decisions recorded
-2026-12-21):**
+**Recorded owner decisions (2026-12-26, candidate `C`):**
 
-- **B-1 — `workers.dev` accepted by owner decision (2026-12-21):** the original custom-domain
+- **F-001 closed for `C`:** `ebf316f` staging verification, queue-routing code unchanged from
+  `ebf316f` through `C`, and passing `C` Worker tests close F-001; no fresh live staging
+  queue-event check on `C` is required.
+- **Shared production enterprise database `WAIVED`:** `ENTERPRISE_APP_DATABASE_URL` and
+  `DEPLOY_DATABASE_URL` use the same clean branch `step-18-production`; accepted limitation,
+  not verified separation and not `PASS`.
+- **First-release no-rollback limitation accepted:** recovery is fix-forward or an
+  owner-approved replacement version built under current production bindings; the release
+  plan/rollout plan itself remains DRAFT/unapproved.
+- **Tainted branch retained:** `step-18-production-tainted` (`br-tiny-surf-bdw2mhsw`) stays
+  quarantined and is not deleted; no production configuration points to it.
+- **Tenant isolation (owner-reported in ChatGPT and claude.ai):** on staging `C`, signed in
+  as a second company (Company B) in ChatGPT and claude.ai, no data of Company A
+  `qysVUeo2lfjpJNWacpsEDAf4XPXD064F` was visible, including its 2026 sales orders (oracle row
+  7, owner-reported 2026-12-26, not independently observed by the assistant). Only those two
+  client rows are covered; Claude Desktop and the full manual tenant-safety cases remain
+  unrun. The database-level A8 suite was not run for `C` (`NOT RUN`, not a Step 18 release
+  gate; never record it `PASS`).
+- **Staging report `4df2f14f` approved:** the report created/published during the 2026-12-25
+  verification session is an owner-approved staging data change, disclosed and not undone.
+
+**Current source gaps and blockers (checked 2026-12-26; owner decisions recorded 2026-12-21
+and 2026-12-26):**
+
+- **B-1 - `workers.dev` accepted by owner decision (2026-12-21):** the original custom-domain
   requirement is waived. `config/environments.ts` uses `domains: []` and `workersDev: true`
   for staging and production, and `scripts/check-deploy-target.ts` accepting that HTTPS
-  `workers.dev` shape is now aligned with policy rather than an open blocker. This decision
-  is not a verification result: the deploy-target check and deployed routes must still be
-  recorded for the exact candidate, and production resources are still placeholders.
-- **B-2 — paid LLM evaluation gate waived by owner decision (2026-12-21):** the original
+  `workers.dev` shape is aligned with policy. For candidate `C`, real production resource IDs
+  are configured (no `REPLACE_WITH_PRODUCTION_*` placeholders remain), A9 staging and A10
+  production deploy-target checks passed (A10 local-only), and production is not deployed, so
+  its deployed `/mcp` route is still `NOT RUN`.
+- **B-2 - paid LLM evaluation gate waived by owner decision (2026-12-21):** the original
   Step 18 README's paid Anthropic LLM eval requirement is waived. Current CI treats LLM
   evals as optional and non-gating; `ANTHROPIC_API_KEY`, `EVAL_MCP_TOKEN`, and
   `STAGING_MCP_URL` are not required. The deterministic staging evaluation (`evals:dry`
-  and `eval:retrieval` in `eval-staging`) remains mandatory and fail-closed and must be
-  verified for the candidate; missing/skipped/failed deterministic evaluation keeps
-  production blocked.
-- **Oracle comparison — waived by owner decision (2026-12-21):** no oracle comparison
-  procedure, command, baseline, pass criterion, or artifact exists in this repository or
-  its Git history. The original oracle comparison is waived and must be recorded as
-  `WAIVED`, never `PASS`. The required replacement is the owner-approved alternative
-  verification method above; it is `NOT RUN` until candidate evidence is recorded.
+  and `eval:retrieval` in `eval-staging`) remains mandatory and fail-closed and is recorded
+  `PASS` for `C` via CI run #10 job/step metadata and local dry run; production remains
+  blocked by other open gates/findings.
+- **Original oracle comparison (course procedure) - `PASS` for candidate `C`:** the original
+  oracle comparison follows the course procedure and is the sole oracle-verification gate.
+  Using the project owner's 12 unchanged
+  oracle answers (worked out in Neon SQL Editor, branch `step-18-staging`), all 12 rows meet
+  the match rule for `C` (`VERIFICATION.md` section 6): rows 1–6 and 8–12 were observed fresh
+  on `C` in claude.ai on 2026-12-25, and row 7 is owner-reported on `C` at staging in ChatGPT
+  and claude.ai on 2026-12-26, signed in as a second company (Company B), with no data of
+  Company A `qysVUeo2lfjpJNWacpsEDAf4XDXP064F` visible, including its 2026 sales orders.
+  Remaining obligations (live staging catalogue/reviewer review, full manual pass, reviewer
+  spot-check) remain open.
+- **Blocking findings from the 2026-12-26 AI-assisted review (open, not waived):**
+  - `R-001`: protocol faces (`tasks/*`, `events/*`, `resources/*`, `skills/*`) do not enforce
+    per-method scopes (role/membership/ownership/tenant scoping are still checked in
+    handlers; no cross-tenant exposure found).
+  - `R-005`: local candidate-`C` `tools/list` comparison matches 31 snapshot tool names with
+    4 differing definitions (`list_orders`/`compare_designs` descriptions; `start_sales_report`/
+    `get_report_status` `_meta`; live widget tools 5 vs snapshot 3); snapshot refresh and
+    reviewer catalogue/schema/description/annotation/widget review not run. Live staging
+    `tools/list` comparison is `BLOCKED` (read-only unauthenticated `POST /mcp` returned
+    HTTP 401; no staging OAuth access token found; creating one would mutate staging).
+- **Important findings from the 2026-12-26 AI-assisted review (open; fix or explicit written
+  owner acceptance required):** `R-002` (tenant router fails open to shared on D1 error,
+  unknown tier, or missing enterprise binding), `R-003` (two-call confirmation fallback
+  returns the sealed token in tool output and accepts it as sole proof), `R-004` (audit insert
+  best-effort and failures swallowed). None is accepted in writing.
 - **Browser check:** manual only. No browser automation exists. Real-client evidence must
   come from the manual pass in claude.ai, Claude Desktop, and ChatGPT.
-- **Production resources:** `config/environments.ts` still contains
-  `REPLACE_WITH_PRODUCTION_D1_DATABASE_ID`,
-  `REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID`, and
-  `REPLACE_WITH_PRODUCTION_HYPERDRIVE_ID`. Production deploy-target checking fails until
-  these are real, separate resources.
+- **Manual evidence for `C` incomplete:** a limited 2026-12-25 claude.ai check reran oracle
+  rows 1-6 and 8-12 with read-only prompts, observed `task-status` widget states and saved
+  three sanitized screenshots; the owner reported oracle row 7 on 2026-12-26 in ChatGPT and
+  claude.ai. Claude Desktop, most T01-T31 tools and widget states remain unrun;
+  `evals/manual-pass.md` and `evals/manual-test-plan.md` records are labelled to earlier
+  commits and are not `C` evidence. Minor `M-001` ("Waiting for the tool result..." during a
+  confirmation step) is tracked.
+- **Observability evidence for `C`:** not recorded (a pre-`C` 2026-12-21 read-only logs
+  preflight exists; no fresh `C` logs/traces observation is recorded).
 - **Staging database URL prerequisite (MINOR M-1):** staging deploy-target checking needs
   `.dev.vars.staging` or `DEPLOY_DATABASE_URL`; neither is committed. Record `BLOCKED` until
   supplied in the local/CI environment.
 - **Staging CI evidence (IMPORTANT I-2):** a push workflow can remain green while skipping
-  staging deploy/eval when required credentials are absent. Staging evidence requires
-  `deploy-staging` output `deployed == 'true'`, successful `eval-staging`, matching candidate
-  SHA, and recorded staging URL and Worker version ID; a green workflow alone is insufficient.
+  staging deploy/eval when required credentials are absent. For `C`, CI run #10 metadata
+  shows `verify-step-18`, `deploy-staging`, and `eval-staging` succeeded and Cloudflare API
+  confirmed staging deployment `6cf6a717-486e-48d1-ac9e-1463db12574f` serving version
+  `94785654-12db-4135-87cd-55afc0ee6fdb` at 100%; `deploy-production` was skipped. Exact CI
+  log lines were not read (HTTP 403 unauthenticated).
 - **Automatic staging is not release approval (IMPORTANT I-1):** pushes to `main` deploy
   staging automatically as a CI verification step; production release approval and review
   remain separate.
-- **Approved plan/review:** no written approved release plan was found; `REVIEW.md` is a draft.
-- **Existing manual evidence:** `evals/manual-pass.md` records earlier claude.ai and ChatGPT
-  runs against an earlier server version; Claude Desktop is marked not run. It also records
-  that Workers Logs/traces returned 403 permission errors on that machine and traces were not
-  captured. Do not reuse it as fresh evidence for a new candidate commit.
+- **Approved plan/review:** no written approved release plan was found; `RELEASE_PLAN.md` is
+  DRAFT and `REVIEW.md` is a draft; approval fields remain blank.
+- **Production deployment and post-deploy verification:** `NOT RUN`; production not deployed.
+- **Practice rollback:** staging-only replacement-version recovery drill `PASS` (historical,
+  pre-`C` baseline `ea855c2`); first-release production has no rollback target (limitation
+  accepted 2026-12-26).
 
 **Proposal labels:** Items marked **PROPOSAL** (including specific rollout percentages,
 observation durations, error thresholds, and soak times) are suggestions in this draft, not
@@ -183,25 +246,33 @@ requirements.
       `bash scripts/check-architecture.sh`,
       `npm run evals:dry -- --tools-file evals/tools.snapshot.json`,
       `npm run eval:retrieval` against staging, the database-dependent cross-tenant/RLS suite
-      against staging, the staging deploy-target check (requires `.dev.vars.staging` or
+      against staging is recorded as `NOT RUN` for `C` (not a Step 18 release gate; never
+      record it `PASS`; manual tenant-safety cases and the `REVIEW.md` tenant-isolation review
+      remain required), the staging deploy-target check (requires `.dev.vars.staging` or
       `DEPLOY_DATABASE_URL`, M-1), the production deploy-target check (HTTPS `workers.dev`
-      policy and real separate resources), and a CI run linked to the same commit with
-      `deploy-staging` output `deployed == 'true'`, successful deterministic `eval-staging`,
-      staging URL, and Cloudflare Worker version ID recorded. A green workflow alone is
-      insufficient (I-2).
+      policy and real separate resources; shared production enterprise database `WAIVED` by
+      owner decision 2026-12-26, not verified separation), and a CI run linked to the same
+      commit with `deploy-staging` output `deployed == 'true'`, successful deterministic
+      `eval-staging`, staging URL, and Cloudflare Worker version ID recorded. A green workflow
+      alone is insufficient (I-2).
 - [ ] Manual browser/client verification is complete for the affected surface (all three
       target clients for any user-facing tool/widget/confirmation change) and recorded with
       fresh evidence. No automated browser check exists.
-- [ ] Original oracle comparison is recorded as `WAIVED` by owner decision (2026-12-21;
-  original procedure/baseline `NOT AVAILABLE`). The required alternative verification
-  method (owner decision 3) passes for candidate `C`: all deterministic offline/Worker/
-  architecture checks pass; staging is actually deployed and deterministic `eval-staging`
-  succeeds; tool/widget/schema/annotation review matches live staging and the snapshot;
-  the staging cross-tenant/RLS suite passes; the fresh manual cross-client expected-outcome
-  pass covers all 31 tools and 4 widgets in claude.ai, Claude Desktop, and ChatGPT with
-  zero unexplained discrepancies; and the reviewer spot-checks each evidence stream. Any
-  missing, failed, stale, `BLOCKED`, or unrun component blocks production; never mark the
-  original oracle comparison `PASS`.
+- [ ] Original oracle comparison is recorded `PASS` for candidate `C` following the course
+  procedure ([`docs/agentic-app-verification.md` in `panaversity/learn-mcp`](https://github.com/panaversity/learn-mcp/blob/main/docs/agentic-app-verification.md)):
+  all 12 rows meet the match rule with the project owner's 12 unchanged oracle answers
+  (money exact to the cent, counts and names exact, no other company's data). Rows 1–6 and
+  8–12 were observed fresh on `C` in claude.ai on 2026-12-25; row 7 is owner-reported on `C`
+  at staging signed in as a second company (Company B) in ChatGPT and claude.ai on 2026-12-26:
+  no data of Company A `qysVUeo2lfjpJNWacpsEDAf4XPXD064F` was visible, including its 2026
+  sales orders. The original oracle comparison is the sole oracle-verification gate; the
+  remaining required checks still apply: tool/widget/schema/annotation review against live
+  staging `tools/list` and the snapshot (currently `BLOCKED` without an existing staging OAuth
+  token; Blocking `R-005`), fresh full manual cross-client expected-outcome pass covering all
+  31 tools and 4 widgets in claude.ai, Claude Desktop, and ChatGPT (tenant-safety rows in
+  ChatGPT and claude.ai are owner-reported as above), and reviewer spot-check of each
+  evidence stream. Any missing, failed, stale, `BLOCKED`, or unrun remaining required check
+  blocks production.
 - [ ] `VERIFICATION.md` matches the exact candidate commit `C`; evidence/release-metadata
       commit `D` identifies `C` as the verified candidate and changes only verification,
       `CHANGELOG.md` finalization with `C`'s SHA, and release evidence/metadata allowed by the
@@ -209,7 +280,12 @@ requirements.
 - [ ] After every fix, the affected checks were rerun and `VERIFICATION.md`/evidence was
       updated for the new exact candidate commit.
 - [ ] No blocking finding in `REVIEW.md` is open; no required check is missing, failed, stale,
-      unresolved, skipped, or not run.
+      unresolved, skipped, or not run. **Current status for `C`:** Blocking `R-001`
+      (protocol-face per-method scopes) and Blocking `R-005` (snapshot drift; live staging
+      `tools/list` comparison `BLOCKED`) are open; Important `R-002`, `R-003`, `R-004` are
+      open and not accepted in writing. F-001 is closed for `C`, the shared production
+      enterprise database is `WAIVED`, the first-release no-rollback limitation is accepted
+      (fix-forward), and the tainted branch is retained (owner decisions 2026-12-26).
 - [ ] If the work departs from the approved plan, the reason is explained and a revised plan
       is explicitly approved by the release owner before continuing.
 - [ ] Practice rollback has been completed on staging and recorded in `VERIFICATION.md`. **Current status (2026-12-22): `PASS` (staging only)** - owner approved the staging-only replacement-version recovery drill; Steps 1-4 completed with final deployment `93050b33-fb42-443d-95dc-2737f8f38bf7` restoring v4 `773ae18b-865a-4604-aa77-5c841565883a`:100 (replacement absent). Override test and post-promotion/post-restore `/mcp` OAuth sign-in plus one read-only tool were verified in Workers Logs. Original direct rollback remains blocked by Cloudflare error 10220 after secret changes; see `VERIFICATION.md` section 8.
@@ -302,13 +378,19 @@ candidate SHA, UTC timestamp, exact command, result (`PASS`/`FAIL`/`NOT RUN`/`BL
       staging `app_connector` connection string (deterministic test embedder): baseline 10/10
       on-topic top-3 (expected document and line) and 2/2 off-topic abstain. This is not an
       oracle comparison.
-- [ ] Database-dependent cross-tenant/RLS suite passes against staging using connector roles,
+- [ ] Database-dependent cross-tenant/RLS suite against staging using connector roles,
       never production/owner credentials:
       `tests/tenancy/cross-tenant.test.ts`, `tests/tenancy/invariants.test.ts`,
       `test/tenant-isolation.test.ts`, `test/rls-matrix.test.ts`, and
       `test/search-isolation.test.ts` (with `EMBEDDINGS_MODE=production` if run). Exact
       targeted command and prerequisites are in `docs/agentic-app-verification.md`. CI's
-      offline `verify-step-18` job does not run these tests.
+      offline `verify-step-18` job does not run these tests. **A8 was not run for `C`
+      (`NOT RUN`)** and is not a Step 18 release gate; never record it `PASS`. For `C`,
+      tenant isolation is owner-reported in ChatGPT and claude.ai via oracle row 7: signed in
+      as Company B, no data of Company A `qysVUeo2lfjpJNWacpsEDAf4XDXP064F` was visible,
+      including its 2026 sales orders (not independently observed by the assistant). Claude
+      Desktop and other tenant-safety rows remain unrun, the `REVIEW.md` tenant-isolation
+      review applies, and Important `R-002` (tenant router fails open to shared) remains open.
 - [ ] **Staging CI evidence (IMPORTANT I-2):** for the exact candidate commit `C`, the CI run
       has `deploy-staging` succeeded with output `deployed == 'true'`, `eval-staging` actually
       ran and completed successfully, and the staging URL and Cloudflare Worker version ID are
@@ -327,13 +409,20 @@ candidate SHA, UTC timestamp, exact command, result (`PASS`/`FAIL`/`NOT RUN`/`BL
 - [ ] Staging soak: **PROPOSAL** — observe staging for an owner-approved duration on the
       exact candidate commit before production approval. No soak duration has been approved
       in the repository; do not treat a draft duration as policy.
-- [ ] Oracle comparison (owner decision 2026-12-21): record the original oracle comparison
-      as `WAIVED` by owner decision, never `PASS` (original procedure/baseline
-      `NOT AVAILABLE`). Complete the required alternative verification method in
-      [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md#31-oracle-comparison--waived-by-owner-decision-alternative-verification-method)
-      and [`VERIFICATION.md`](VERIFICATION.md) section 6 for candidate `C`. It passes only
-      when all six components are `PASS` with fresh evidence for `C` and zero unexplained
-      discrepancies; any missing/failed/stale/unrun component blocks production.
+- [ ] Original oracle comparison (course procedure, sole oracle-verification gate): record
+      the result for exact candidate `C` in `VERIFICATION.md` section 6 following
+      [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md) and the
+      course procedure. The project owner's 12 unchanged oracle answers were worked out in
+      Neon SQL Editor (branch `step-18-staging`); the app-side tool results and widget/text
+      outputs were compared with them. **Result for `C`: `PASS`** — all 12 rows meet the
+      match rule; rows 1–6 and 8–12 were observed fresh on `C` in claude.ai on 2026-12-25,
+      and row 7 is owner-reported on `C` at staging in ChatGPT and claude.ai on 2026-12-26,
+      signed in as a second company (Company B): no data of Company A
+      `qysVUeo2lfjpJNWacpsEDAf4XDXP064F` was visible, including its 2026 sales orders.
+      Remaining required checks (live staging `tools/list` comparison and reviewer
+      tool/widget/schema/description/annotation review — currently `BLOCKED` without an
+      existing staging token and recorded Blocking `R-005`; full manual cross-client pass;
+      reviewer spot-check) still block production until complete.
 - [ ] Automated browser verification: `NOT AVAILABLE` — manual client evidence only.
 - [ ] **Deterministic staging evaluation gate (mandatory and fail-closed; paid LLM eval
       requirement waived by owner decision 2026-12-21):** verify the CI run for candidate
@@ -369,7 +458,11 @@ their installed `--help`.
 - Secret rotation that would make the previous version fail (also blocks rollback to a
   version that used the old secret unless deployment checks are bypassed).
 - First production release, or any change that requires an all-or-nothing cutover: deploy to
-  staging, verify, then deploy production at 100% and watch continuously.
+  staging, verify, then deploy production at 100% and watch continuously. For this first
+  release, the owner accepted the no-previous-production-version/no-rollback-target
+  limitation on 2026-12-26, with recovery by fix-forward or an owner-approved replacement
+  version built under current production bindings; the DRAFT `RELEASE_PLAN.md` section 2
+  rollout plan itself remains unapproved.
 
 ### Rollout steps (when compatible)
 
@@ -481,6 +574,13 @@ release criteria.
 - DLQ growth or workflow failures indicate background work is failing.
 
 ## 6. Rollback
+
+> **First-release limitation (owner decision 2026-12-26):** there is no previous production
+> version or rollback target for the first production release. The owner accepted this
+> limitation with fix-forward recovery (or an owner-approved replacement version built under
+> current production bindings). The normal rollback steps below apply once a previous
+> production version exists; see [`RELEASE_PLAN.md`](RELEASE_PLAN.md) section 2 and
+> [`RELEASE.md`](RELEASE.md).
 
 ### Emergency production rollback
 
@@ -796,11 +896,13 @@ The generic practice-drill template below remains unexecuted for this current st
       in the [Bootcamp submission handoff](#bootcamp-submission-handoff) below.
 - [ ] Follow-up findings (important/minor) tracked in `REVIEW.md` or `NOTES.md`.
 - [ ] Any unresolved or `NOT AVAILABLE` required check is recorded honestly; the original
-      oracle comparison is `WAIVED` by owner decision (2026-12-21), while the owner-approved
-      alternative verification method and all other replacement gates must be recorded with
-      fresh evidence for candidate `C`. Production approval is not granted while required
-      gates remain unresolved. Completing the bootcamp submission handoff below does not
-      replace or satisfy any production gate.
+      oracle comparison (sole oracle gate, course procedure) is recorded `PASS` for candidate
+      `C` (12/12 rows meet the match rule; row 7 owner-reported in ChatGPT and claude.ai),
+      and all remaining required checks (live staging `tools/list` comparison and reviewer
+      catalogue review, full manual cross-client pass, reviewer spot-check, observability)
+      must be recorded with fresh evidence for candidate `C`. Production approval is not
+      granted while required gates or blocking findings remain unresolved. Completing the
+      bootcamp submission handoff below does not replace or satisfy any production gate.
 
 ### Bootcamp submission handoff
 
@@ -846,7 +948,8 @@ request to the bootcamp repo.
 - [ ] Confirm `vX.Y.Z` points to `D`, `step-18-done` points to the final submission commit
       containing the Bootcamp submission handoff artifacts, follow-up findings are tracked,
       and any open blocking finding or unresolved required gate remains recorded as blocking.
-      The owner decisions recorded 2026-12-21 accept `workers.dev` URLs (former B-1), waive
-      paid LLM evals while requiring deterministic staging evaluation (former B-2), and
-      waive the original oracle comparison while requiring the alternative verification
-      method; none of those decisions marks a gate or verification check as passed.
+      The owner decisions recorded 2026-12-21 accept `workers.dev` URLs (former B-1) and
+      waive paid LLM evals while requiring deterministic staging evaluation (former B-2);
+      the original oracle comparison follows the course procedure as the sole oracle gate and
+      is recorded `PASS` for `C` (12/12 rows; row 7 owner-reported in ChatGPT and claude.ai).
+      None of those decisions marks another gate or verification check as passed.

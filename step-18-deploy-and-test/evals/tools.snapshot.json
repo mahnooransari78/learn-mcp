@@ -215,7 +215,7 @@
                   {
                       "name":  "list_orders",
                       "title":  "List orders",
-                      "description":  "Use when the user asks for a table of orders or to list orders. Shows the company\u0027s orders as an interactive table (MCP Apps widget). Each row is one order GÇö date, reference, customer, line count and total GÇö newest first, and the widget\u0027s Load more button fetches the next page with the same filters. Optional start_date, end_date, customer_id and product_id narrow the list. Pages of 20 by default, 100 at most. Read-only.",
+                      "description":  "Use when the user asks for a table of orders or to list orders. Shows the company\u0027s orders as an interactive table (MCP Apps widget). Each row is one order â€” date, reference, customer, line count and total â€” newest first, and the widget\u0027s Load more button fetches the next page with the same filters. Optional start_date, end_date, customer_id and product_id narrow the list. Pages of 20 by default, 100 at most. Read-only.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "$schema":  "https://json-schema.org/draft/2020-12/schema",
@@ -752,6 +752,12 @@
                                           "idempotentHint":  false,
                                           "openWorldHint":  false
                                       },
+                      "_meta":  {
+                                    "ui":  {
+                                               "resourceUri":  "ui://stockroom/task-status.html"
+                                           },
+                                    "ui/resourceUri":  "ui://stockroom/task-status.html"
+                                },
                       "outputSchema":  {
                                            "type":  "object",
                                            "$schema":  "https://json-schema.org/draft/2020-12/schema",
@@ -880,6 +886,12 @@
                                           "idempotentHint":  true,
                                           "openWorldHint":  false
                                       },
+                      "_meta":  {
+                                    "ui":  {
+                                               "resourceUri":  "ui://stockroom/task-status.html"
+                                           },
+                                    "ui/resourceUri":  "ui://stockroom/task-status.html"
+                                },
                       "outputSchema":  {
                                            "$schema":  "https://json-schema.org/draft/2020-12/schema",
                                            "type":  "object",
@@ -1896,7 +1908,7 @@
                   {
                       "name":  "compare_designs",
                       "title":  "Compare database designs",
-                      "description":  "Compare the flat staging schema with the normalized public schema on one point GÇö customer city, product category or price GÇö and return the rows where the two disagree. Read-only.",
+                      "description":  "Compare the flat staging schema with the normalized public schema on one point â€” customer city, product category or price â€” and return the rows where the two disagree. Read-only.",
                       "inputSchema":  {
                                           "type":  "object",
                                           "$schema":  "https://json-schema.org/draft/2020-12/schema",

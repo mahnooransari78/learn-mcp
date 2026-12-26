@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { createConfirmationService } from "./confirmation";
 import { installToolGuards } from "./audit";
 import { installProtocolGuards } from "./protocol-limit";
+import { installProtocolScopeGuard } from "./protocol-scope";
 import { requestContext } from "./context";
 import { routeTenant } from "./db/router";
 import { SalesStore } from "./sales/store";
@@ -123,6 +124,12 @@ export async function createServer(): Promise<McpServer> {
   // resources/*, skills/*). Installed before those handlers are registered below, so every
   // one of them passes through the counter. See src/protocol-limit.ts.
   installProtocolGuards(server);
+
+  // Per-method scope challenges for those same protocol faces, so a read-only token cannot
+  // subscribe to webhooks or update a task, and a write-only token cannot read events,
+  // resources or skills. The SDK calls this resolver before the rate-limit wrapper and the
+  // handler, so a refused call gets 403 insufficient_scope and spends no budget.
+  installProtocolScopeGuard(server);
 
   // Events are emitted by enqueueing, never by delivering inside the tool call. The emitter
   // is bound to this request's verified identity, so every message carries the tenant
