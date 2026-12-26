@@ -1,11 +1,13 @@
 # Release review rules for step 18
 
-**Status: DRAFT — awaiting release-owner approval.** Until the owner approves this file, it
-is a proposal and must not be used to approve production. Every production release is
-reviewed against the approved plan and the rules below before the owner approves production.
-An automatic push-to-`main` staging deployment is a CI staging deployment for verification,
-not a production release and not owner approval (`RELEASE_CHECKLIST.md`, IMPORTANT I-1).
-Manual `workflow_dispatch` approval in CI is also not release-owner approval.
+**Status: APPROVED by owner for commit `6c40dd8`.** Release owner Mahnoor Ansari approved
+this `REVIEW.md` on 26-12-2026 (2026-12-26) for commit
+`6c40dd8a70c09d9ac3923a713bea1b494e607804`. This approves the review record only; it does not
+approve the DRAFT release plan or production. Every production release is reviewed against
+the approved plan and the rules below before the owner approves production. An automatic
+push-to-`main` staging deployment is a CI staging deployment for verification, not a
+production release and not owner approval (`RELEASE_CHECKLIST.md`, IMPORTANT I-1). Manual
+`workflow_dispatch` approval in CI is also not release-owner approval.
 
 **Deploy gate:** production is prohibited while any **blocking** finding is open or any
 **required check** is missing, failed, stale for the candidate commit, `BLOCKED`, `NOT
@@ -116,9 +118,9 @@ Checked in this checkout on 2026-12-20:
   repository. A DRAFT release plan is at [`RELEASE_PLAN.md`](RELEASE_PLAN.md) (not approved);
   its approval path/URL/issue and contents must be supplied and approved before scope
   compliance can be reviewed.
-- **Owner approval of this `REVIEW.md`:** not recorded; this file remains a draft. The
-  decisions recorded above (2026-12-21 and 2026-12-26) are recorded owner decisions; they do
-  not approve this draft or any production release.
+- **Owner approval of this `REVIEW.md`:** approved by owner Mahnoor Ansari on 26-12-2026
+  (2026-12-26) for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804`. This approves the
+  review record only; the DRAFT release plan and production remain unapproved.
 - **Completed `VERIFICATION.md` for a candidate commit:** only a partial record exists for
   candidate `C` (`6c0e55033f4f5c656ea2059ece1fea8e75a27dc3`); it is not a completed
   verification. No candidate commit has a completed verification record.
@@ -137,14 +139,17 @@ Checked in this checkout on 2026-12-20:
   plan remains open. That session also created and published staging report `4df2f14f`
   through the normal approval flow (owner-approved on 2026-12-26; disclosed in
   `VERIFICATION.md` section 4; not undone). The **tool snapshot has been refreshed**
-  (`evals/tools.snapshot.json`, working tree) but the **live staging `tools/list` has not
+  (`evals/tools.snapshot.json`, commit `6c40dd8`) but the **live staging `tools/list` has not
   been checked** (an earlier read-only unauthenticated `POST /mcp` returned HTTP 401 and no
   staging OAuth access token exists without mutating staging); the reviewer
   catalogue/schema/description/annotation/widget review has not run. **F-001 is closed for `C`**
   (owner decision 2026-12-26), **the shared production enterprise database is `WAIVED`**
   (owner decision 2026-12-26), the **first-release no-rollback limitation is accepted
   (fix-forward)**, and the **tainted branch is retained** (owner decision 2026-12-26).
-  Production is not deployed and the DRAFT release plan/`REVIEW.md` are not approved.
+  Production is not deployed; the release plan remains DRAFT/unapproved and production is
+  not approved. The owner approved this `REVIEW.md` on 26-12-2026 (2026-12-26) for commit
+  `6c40dd8a70c09d9ac3923a713bea1b494e607804`; that approval does not approve the release
+  plan or production.
   Status of the 2026-12-26 AI-assisted permissions/tenant/secrets review findings (also in
   the findings log below): Blocking `R-001` (protocol faces lack per-method scope
   enforcement) and Important `R-002` (tenant router fails open to shared) are **fixed
@@ -203,15 +208,15 @@ Record for every review:
 | Tag convention and targets | Annotated `vX.Y.Z` points to `D`; `step-18-done` points to final learner submission commit (`D` or later documentation/evidence-only closure commit). Tags are refs, not committed files. |
 | Previous production commit / version ID | none — first production release; production not deployed; no previous production version exists to roll back to |
 | Approved plan reference (path/URL/issue) | none found in current checkout; no approved plan recorded |
-| `REVIEW.md` approval date/reference | not approved — DRAFT; approval field blank |
+| `REVIEW.md` approval date/reference | Approved by owner Mahnoor Ansari, 26-12-2026 (2026-12-26), for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804` (`6c40dd8`); review-record approval only, not release-plan or production approval |
 | Staging URL and Worker version ID tested | `https://learn-mcp-step-18-staging.learn-mcp-steps.workers.dev/mcp` / `94785654-12db-4135-87cd-55afc0ee6fdb` (version number 10; Cloudflare deployment `6cf6a717-486e-48d1-ac9e-1463db12574f`, created `2026-12-25T07:21:05.831432Z`, verified via Cloudflare API; deployed by CI run #10 and deterministically CI-evaluated for `C`; limited claude.ai browser check recorded for `C` (read-only oracle prompts; separate owner-approved staging report write disclosed in `VERIFICATION.md` section 4; owner decision 2026-12-26), no full manual pass) |
 | Production Worker / version ID | `learn-mcp-step-18-production` / not deployed (no production version ID; `deploy-production` job `159969818394` skipped in CI run #10) |
 | `VERIFICATION.md` status and last updated (UTC) | PARTIAL — evidence recorded for `C`, not a completed verification; last updated 2026-12-26 in working tree (pending commit `D`) |
 | Changelog entry / commit | `CHANGELOG.md` in working tree records `C`'s full SHA for pending `D`; `C` itself (`6c0e550`) did not contain `C`'s SHA |
-| Live staging `tools/list` comparison (2026-12-26, read-only) | Snapshot refreshed; live staging `tools/list` not checked. `evals/tools.snapshot.json` refreshed in the working tree (31 tools; file SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`). An earlier read-only unauthenticated `POST /mcp` returned HTTP 401; no staging OAuth access token found and creating one would mutate staging. |
+| Live staging `tools/list` comparison (2026-12-26, read-only) | Snapshot refreshed; live staging `tools/list` not checked. `evals/tools.snapshot.json` refreshed in commit `6c40dd8` (31 tools; file SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`). An earlier read-only unauthenticated `POST /mcp` returned HTTP 401; no staging OAuth access token found and creating one would mutate staging. |
 | AI-assisted permissions, tenant-isolation and secrets review (2026-12-26) | Recorded below (source review only, not reviewer sign-off): Blocking `R-001`, `R-005`; Important `R-002`, `R-003`, `R-004`. Status: `R-001` and `R-002` fixed locally, tests pass (173 offline, 133 Worker); not yet verified on staging; `R-003` and `R-004` accepted by owner; `R-005` snapshot refreshed; live staging `tools/list` not checked. |
 | Reviewer and date (UTC) | not recorded |
-| Decision | not recorded — DRAFT; approval fields blank; remaining gates include staging verification of the local fixes and the live staging `tools/list` check |
+| Decision | `REVIEW.md` approved by owner Mahnoor Ansari on 26-12-2026 (2026-12-26) for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804`; production not approved — release plan remains DRAFT, release plan/production approval fields are blank, and remaining gates include staging verification of the local fixes and the live staging `tools/list` check (`R-005`: snapshot refreshed; live staging `tools/list` not checked) |
 
 ## 3. Severity levels
 
@@ -630,22 +635,22 @@ tenant-isolation and secrets review findings `R-001` through `R-005` below (`Blo
 | --- | --- | --- | --- | --- | --- | --- |
 | F-001 | Blocking | Rule 2 (queue/background reliability) and Rule 5 / section 9 (required checks and production gate) | **Queue routing used the development queue name in every environment.** `src/index.ts` compared `batch.queue` with `EVENTS_QUEUE` (`"events-step-18"` from `src/events/messages.ts`) instead of the deployment's configured queue name. In staging, batches from `events-step-18-staging` failed that check and fell through to `handleOrderImportsQueue`, which logged `Discarding an order-import message with an invalid shape` (`operation: "order_import.invalid_message"`) and called `message.ack()`, dropping event messages; unknown queue names were also acknowledged by the order-imports consumer. Evidence: staging Workers Logs showed that message 5 times on 2026-12-23, 05:14–05:30 UTC; reproduced locally by temporarily restoring the old comparison (Worker routing test: 3 failed, including staging and production events routing and unknown-queue retry). | closed for `C` (owner decision 2026-12-26) | `7eb1f4e` (fix included in candidate `ebf316f`) | Verified on staging candidate `ebf316f`, version `2796e456-c6cb-41c2-b0da-530255cc0260` (deployed 2026-12-24T08:21:21Z). Staging order `7752d156-c3ae-4cfd-b6f9-86ce9d256749` (2026-12-24, $29.99; stored `source_ref` `PO_1001`, differing from the requested reference `PO-F001-CHECK-01`, confirmed by the owner as the intended check order) created at 2026-12-24T10:30:24.181Z; its `order.created` event is in `event_log` (seq 5) at 2026-12-24T10:30:26.480Z; the `events-step-18-staging` consumer invocation processed batch size 1 with outcome `ok` at 2026-12-24T10:30:33.247Z–10:30:33.784Z on version `2796e456-c6cb-41c2-b0da-530255cc0260` (request `b049ecfe56f86249a87fe5f03f7c2b81`, trace `25e969f66e76c08057641003fa1c9731`). Since deployment, Workers Logs show zero `order_import.invalid_message`, `events.consume.invalid_message`, `queue.unknown`, error or warning entries; backlog is 0 for `events-step-18-staging`, `events-step-18-staging-dlq`, `order-imports-step-18-staging`, and `order-imports-step-18-staging-dlq`. **Closed for candidate `C` by owner decision 2026-12-26:** (1) the `ebf316f` staging verification above; (2) queue-routing code verified unchanged from `ebf316f` to `C` (`git diff --exit-code ebf316f..6c0e550 -- src/index.ts src/queue-routing.ts src/events src/imports cloudflare.config.ts wrangler.jsonc test/queue-routing.test.ts test/queue-routing.worker.test.ts` exit 0; identical blob hashes for `src/index.ts`, `src/queue-routing.ts`, `src/events/messages.ts`; `git diff --stat ebf316f..6c0e550` touches only 9 non-queue-routing files, +218/−70); (3) `C` Worker tests pass (local 16 files/123 tests including queue-routing tests; CI run #10 Worker-tests step succeeded in metadata); (4) no fresh live staging queue-event check on `C` is required. This closes the finding only; it is not production approval. |
 
-| `R-001` | Blocking | Rule 2 (permissions) and section 9 (required checks) | **Protocol faces do not enforce per-method scopes (scope-check gap).** The transport gate accepts a token with any one of `sales:read`, `sales:write`, or `admin:members` (`src/auth/guard.ts:26-32`); per-tool scope challenges are wired only to tools (`src/server.ts:132-192`); `installProtocolGuards` wraps `events/*`, `tasks/*`, `resources/*` and `skills/*` only with rate limits (`src/protocol-limit.ts:17-31, 55-67`), and `src/tasks/register.ts:158-310`, `src/events/register.ts:158-313`, `src/skills/register.ts:39-50` contain no scope check. `PROTOCOL_LIMITS` itself classifies `events/subscribe`, `events/unsubscribe`, `tasks/update`, `tasks/cancel` as write methods. A token granted only `sales:read` can therefore mutate that user's webhook subscriptions, cancel tasks visible to that user/admin, and deliver task input/approval; a token granted only `sales:write` can read events, resources and skills. Role, membership, ownership, per-user limits and tenant scoping are still checked in handlers (and the Workflow re-checks approver/starter authority), so no cross-tenant exposure was found; the gap is least-privilege scope enforcement. Rubric lists a scope-check bypass as Blocking. | fixed locally, tests pass (173 offline, 133 Worker); not yet verified on staging | — (local; not committed) | Local fix and tests are in the working tree only; local tests pass (173 offline, 133 Worker); not yet verified on staging. |
-| `R-002` | Important | Rule 2 (tenant isolation) | **Tenant router fails open to the shared database on control-plane error, unknown tier, or missing enterprise binding.** `lookupTenantRoute` catches every D1 error and returns `{tier:'shared', database_binding:'HYPERDRIVE'}` (`src/db/router.ts:60-76`); `normalizeTier` maps any value other than `dedicated` to `shared` (`47-49`); `normalizeBinding` defaults to `HYPERDRIVE` (`51-54`); and `fallbackForBinding` resolves `HYPERDRIVE_ENTERPRISE` as `ENTERPRISE_APP_DATABASE_URL ?? APP_DATABASE_URL` (`30-33`). If D1 is unavailable, a tier/binding row is unexpected, or the enterprise secret is missing, a dedicated-tier company is silently routed to the shared database instead of failing closed. RLS (`src/db/tenant.ts` `forTenant`) still scopes every query by `app.tenant_id`/`org_id`, so no cross-tenant read or write was found; the risk is wrong data placement/split writes and loss of the dedicated-tier isolation guarantee. | fixed locally, tests pass (173 offline, 133 Worker); not yet verified on staging | — (local; not committed) | Local fix and tests are in the working tree only; local tests pass (173 offline, 133 Worker); not yet verified on staging. |
+| `R-001` | Blocking | Rule 2 (permissions) and section 9 (required checks) | **Protocol faces do not enforce per-method scopes (scope-check gap).** The transport gate accepts a token with any one of `sales:read`, `sales:write`, or `admin:members` (`src/auth/guard.ts:26-32`); per-tool scope challenges are wired only to tools (`src/server.ts:132-192`); `installProtocolGuards` wraps `events/*`, `tasks/*`, `resources/*` and `skills/*` only with rate limits (`src/protocol-limit.ts:17-31, 55-67`), and `src/tasks/register.ts:158-310`, `src/events/register.ts:158-313`, `src/skills/register.ts:39-50` contain no scope check. `PROTOCOL_LIMITS` itself classifies `events/subscribe`, `events/unsubscribe`, `tasks/update`, `tasks/cancel` as write methods. A token granted only `sales:read` can therefore mutate that user's webhook subscriptions, cancel tasks visible to that user/admin, and deliver task input/approval; a token granted only `sales:write` can read events, resources and skills. Role, membership, ownership, per-user limits and tenant scoping are still checked in handlers (and the Workflow re-checks approver/starter authority), so no cross-tenant exposure was found; the gap is least-privilege scope enforcement. Rubric lists a scope-check bypass as Blocking. | fixed locally, tests pass (173 offline, 133 Worker); not yet verified on staging | `6c40dd8` | Fix and tests committed in `6c40dd8`; local tests pass (173 offline, 133 Worker); not yet verified on staging. |
+| `R-002` | Important | Rule 2 (tenant isolation) | **Tenant router fails open to the shared database on control-plane error, unknown tier, or missing enterprise binding.** `lookupTenantRoute` catches every D1 error and returns `{tier:'shared', database_binding:'HYPERDRIVE'}` (`src/db/router.ts:60-76`); `normalizeTier` maps any value other than `dedicated` to `shared` (`47-49`); `normalizeBinding` defaults to `HYPERDRIVE` (`51-54`); and `fallbackForBinding` resolves `HYPERDRIVE_ENTERPRISE` as `ENTERPRISE_APP_DATABASE_URL ?? APP_DATABASE_URL` (`30-33`). If D1 is unavailable, a tier/binding row is unexpected, or the enterprise secret is missing, a dedicated-tier company is silently routed to the shared database instead of failing closed. RLS (`src/db/tenant.ts` `forTenant`) still scopes every query by `app.tenant_id`/`org_id`, so no cross-tenant read or write was found; the risk is wrong data placement/split writes and loss of the dedicated-tier isolation guarantee. | fixed locally, tests pass (173 offline, 133 Worker); not yet verified on staging | `6c40dd8` | Fix and tests committed in `6c40dd8`; local tests pass (173 offline, 133 Worker); not yet verified on staging. |
 | `R-003` | Important | Rule 2 (permissions/confirmations) | **Two-call confirmation fallback returns the sealed token in tool output and accepts it as sole proof on retry.** `src/confirmation.ts:305-321` returns the token in both text and `structuredContent`; the retry path verifies the token and, on the fallback path, skips the form answer/typed word (`src/confirmation.ts:357-359, 404-426`). The token is HMAC-signed (`createRequestStateCodec`), bound to org, user, tool, argument digest and 300 s expiry (`src/confirmation.ts:43, 225-231, 376-402`), and a missing/short secret fails closed (`207-223`), so replay by another user/company/arguments/tool is refused; however a model or prompt injection in a client without elicitation can immediately retry with the returned token without a person typing the confirmation word. The two-call fallback is required by the bootcamp contract, so this residual risk needs explicit owner acceptance (and/or model-prompt hardening); `tasks/update` `confirm_report` similarly accepts a bare `confirmed` boolean (`src/tasks/register.ts:113-139`). | accepted by owner | — | Source review 2026-12-26; residual two-call fallback risk accepted by owner. |
 | `R-004` | Important | Rule 2 (secrets/data handling; audit) | **Audit insert is best-effort and failures are swallowed.** `recordAudit` catches every insert error, logs only `audit.record` via `logDatabaseFailure`, and returns `false` (`src/audit.ts:120-135`); `auditToolCall` discards that return and schedules the promise with `waitUntil`/`void` (`src/audit.ts:156-163`). A Neon outage or missing audit migration therefore lets tool calls succeed with no `audit_log` row; the structured Workers Log `tool_call` remains the only trace of the call. No secret or argument is logged in the failure path (safe logger). | accepted by owner | — | Source review 2026-12-26; best-effort audit accepted by owner. |
-| `R-005` | Blocking | Rule 4 (tool schemas/descriptions/widget mapping) and section 9 (required checks) | **Tool snapshot refreshed; live staging `tools/list` not checked.** `evals/tools.snapshot.json` has been refreshed in the working tree (31 tools; file SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`), correcting the prior local drift: `list_orders` and `compare_designs` descriptions use em dashes and `start_sales_report`/`get_report_status` include `_meta` with `ui://stockroom/task-status.html` (5 widget-mapped tools). The prior local candidate-`C` comparison against the old snapshot found 31 live / 31 snapshot tools, no missing/unexpected tools, and 4 differing definitions; deterministic `evals:dry` passed 30/30 cases, 31/31 tools, 9/9 read-only connector cases. Live staging `tools/list` has not been checked: an earlier read-only unauthenticated `POST /mcp` returned HTTP 401, no staging OAuth access token was found, and creating OAuth rows/tokens would mutate staging. | snapshot refreshed; live staging tools/list not checked | — (snapshot refreshed in working tree; not committed) | Source/local comparison 2026-12-26; local candidate-`C` tools/list comparison only (not live staging). Snapshot refreshed in working tree (`evals/tools.snapshot.json`, SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`); live staging `tools/list` not checked. Reviewer schema/description/annotation/widget review remains unrecorded. This is required gate 2 and is a Blocking finding; it prevents production approval until resolved or replaced by an explicit owner decision. |
+| `R-005` | Blocking | Rule 4 (tool schemas/descriptions/widget mapping) and section 9 (required checks) | **Tool snapshot refreshed; live staging `tools/list` not checked.** `evals/tools.snapshot.json` has been refreshed in commit `6c40dd8` (31 tools; file SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`), correcting the prior local drift: `list_orders` and `compare_designs` descriptions use em dashes and `start_sales_report`/`get_report_status` include `_meta` with `ui://stockroom/task-status.html` (5 widget-mapped tools). The prior local candidate-`C` comparison against the old snapshot found 31 live / 31 snapshot tools, no missing/unexpected tools, and 4 differing definitions; deterministic `evals:dry` passed 30/30 cases, 31/31 tools, 9/9 read-only connector cases. Live staging `tools/list` has not been checked: an earlier read-only unauthenticated `POST /mcp` returned HTTP 401, no staging OAuth access token was found, and creating OAuth rows/tokens would mutate staging. | snapshot refreshed; live staging tools/list not checked | `6c40dd8` | Source/local comparison 2026-12-26; local candidate-`C` tools/list comparison only (not live staging). Snapshot refreshed in commit `6c40dd8` (`evals/tools.snapshot.json`, SHA-256 `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`); live staging `tools/list` not checked. Reviewer schema/description/annotation/widget review remains unrecorded. This is required gate 2 and is a Blocking finding; it prevents production approval until resolved or replaced by an explicit owner decision. |
 
 ### Tool snapshot and live staging `tools/list` status (2026-12-26)
 
-- **Snapshot refreshed:** `evals/tools.snapshot.json` has been refreshed in the working
-  tree (31 tools; file SHA-256
+- **Snapshot refreshed:** `evals/tools.snapshot.json` has been refreshed in commit
+  `6c40dd8` (31 tools; file SHA-256
   `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`). The refresh
   corrects the earlier local drift: `list_orders` and `compare_designs` descriptions now
   use em dashes, and `start_sales_report` and `get_report_status` now carry `_meta` with
   `ui://stockroom/task-status.html`; widget-mapped tools are 5 (`get_sales_summary`,
   `list_orders`, `start_sales_report`, `get_report_status`, `show_order_form`). The
-  snapshot refresh is in the working tree and is not committed.
+  snapshot refresh is included in commit `6c40dd8`.
 - **Live staging `tools/list` not checked:** no live staging `tools/list` payload was
   obtained for candidate `C` version `94785654-12db-4135-87cd-55afc0ee6fdb`. An earlier
   read-only unauthenticated `POST /mcp` returned HTTP 401; no staging OAuth access token
@@ -852,7 +857,7 @@ owner; none approves the release or fills an owner sign-off field.
     exact narrower scope/evidence accepted; `REVIEW.md` treats missing required-client evidence
     as blocking.
 - **Snapshot refreshed; live staging `tools/list` not checked; reviewer tool/widget review.**
-  `evals/tools.snapshot.json` has been refreshed in the working tree (snapshot file SHA-256
+  `evals/tools.snapshot.json` has been refreshed in commit `6c40dd8` (snapshot file SHA-256
   `146a3fde4e073ec963bbea32ef249df785dcc1d398ebb6f3558c243f09f10c93`), correcting the
   earlier local description/`_meta` drift. Live staging `tools/list` has not been checked:
   an earlier read-only unauthenticated `POST /mcp` returned HTTP 401 and no staging OAuth
@@ -889,15 +894,17 @@ owner; none approves the release or fills an owner sign-off field.
   production configuration points to it. The owner recorded that it is retained
   quarantined; no further decision is required for this release.
   - **Decision recorded:** tainted branch retained quarantined 2026-12-26.
-- **Approved release plan and `REVIEW.md`/owner approval are missing; DRAFT plan available.**
+- **Approved release plan and production approval are missing; `REVIEW.md` owner-approved for
+  commit `6c40dd8`; DRAFT plan available.** `REVIEW.md` is approved by owner Mahnoor Ansari
+  on 26-12-2026 (2026-12-26) for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804`; that
+  approval is for the review record only and the findings/gates recorded above remain.
   No written approved release plan or its contents were found; a DRAFT release plan is at
-  `RELEASE_PLAN.md` (not approved); `REVIEW.md` remains `DRAFT`; the approved plan reference,
-  reviewer, decision, owner approval fields, and approval checkboxes remain blank. The
-  remaining gates and responsible actors are listed in `RELEASE_PLAN.md` and
-  `VERIFICATION.md` section 9.
+  `RELEASE_PLAN.md` (not approved); the release plan approval, reviewer sign-off, production
+  approval fields, and approval checkboxes remain blank. The remaining gates and responsible
+  actors are listed in `RELEASE_PLAN.md` and `VERIFICATION.md` section 9.
   - **Recommendation: blocking (owner to decide)** - approve the plan and complete
-    review/sign-off before production; this documentation update does not fill approval
-    fields or tick approvals.
+    reviewer/sign-off and production gates before production; the `REVIEW.md` approval does
+    not approve the release plan or production.
 - **F-001 closed for candidate `C` (owner decision 2026-12-26).** The findings log records
   F-001 fixed and verified on staging candidate `ebf316f` (version
   `2796e456-c6cb-41c2-b0da-530255cc0260`), queue-routing code unchanged from `ebf316f`
@@ -945,14 +952,15 @@ owner; none approves the release or fills an owner sign-off field.
       refresh and reviewer catalogue review, full manual cross-client pass, reviewer
       spot-check, observability) are resolved with fresh evidence for candidate commit
       `<full SHA>`; `VERIFICATION.md` matches `C` under the `C`/`D` convention, `vX.Y.Z`
-      points to `D`, and owner approval of this `REVIEW.md`, the release plan, and
-      production is recorded. `R-001` and `R-005` remain unresolved pending staging/live
-      verification; Important `R-002` is fixed locally but not yet verified on staging;
-      `R-003` and `R-004` are accepted by owner. The remaining gates prevent approval and
-      the approval fields are blank.
+      points to `D`, and owner approval of this `REVIEW.md` (Mahnoor Ansari, 26-12-2026 /
+      2026-12-26, for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804`), the release
+      plan, and production is recorded. `R-001` and `R-005` remain unresolved pending
+      staging/live verification; Important `R-002` is fixed locally but not yet verified
+      on staging; `R-003` and `R-004` are accepted by owner. The remaining gates prevent
+      production approval; the release-plan and production approval fields remain blank.
 - [ ] **Blocked** - reasons:
 
-Owner approval of this `REVIEW.md`: ____________________  Date (UTC): __________
+Owner approval of this `REVIEW.md`: Mahnoor Ansari - approved for commit `6c40dd8a70c09d9ac3923a713bea1b494e607804` (`6c40dd8`), 26-12-2026  Date (UTC): 2026-12-26
 Owner approval of the release plan (path/URL/issue): ____________________  Date (UTC): __________
 Owner decision on custom domain (former B-1): `workers.dev` HTTPS URLs accepted - recorded 2026-12-21
 Owner decision on paid Anthropic LLM evals (former B-2): waived; deterministic staging evaluation remains mandatory and fail-closed - recorded 2026-12-21
