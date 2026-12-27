@@ -1,0 +1,326 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-27T12:17:34.352Z",
+  "cases": {
+    "kpi-headline": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_sales_kpis",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_sales_kpis",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "chart-monthly-trend": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_sales_summary",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_sales_summary",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "chart-top-products": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_sales_summary",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_sales_summary",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "orders-recent": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "list_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "orders-last-month": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "list_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "form-open": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "show_order_form",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "show_order_form",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "draft-add-items": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "add_to_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "add_to_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "draft-view": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "view_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "view_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "draft-complete": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "add_to_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "add_to_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "draft-submit": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "submit_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "submit_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "draft-clear": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "clear_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "clear_draft",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "import-csv": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "bulk_import_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "bulk_import_orders",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "import-status": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_import_status",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_import_status",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "report-start": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "start_sales_report",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "start_sales_report",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "report-status": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_report_status",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_report_status",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "policy-discount": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "search_sales_policy",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "search_sales_policy",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "product-semantic-search": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "find_products",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "find_products",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "events-whats-new": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_recent_events",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "list_recent_events",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "business-category-mix": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "answer_business_question",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "answer_business_question",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    },
+    "playbook-signoff": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_company_playbook",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_company_playbook",
+        "widgetOutcome": "none",
+        "notes": "Manual run passed; tool and widget matched expectations.",
+        "updatedAt": "2026-12-27T12:17:34.352Z"
+      }
+    }
+  }
+}
