@@ -1,0 +1,310 @@
+{
+  "description": "Real-client manual evaluation for the Step 20 generative UI dashboard. Twenty-two realistic prompts for a sales manager or sales staff member, including admin approval and member denial for a finished annual report, with the expected tool and widget for each. Claude and ChatGPT are checked by hand because the automated API evals cannot see MCP Apps widgets or client-specific fallbacks.",
+  "version": "1.1.0",
+  "cases": [
+    {
+      "id": "kpi-headline",
+      "persona": "sales manager",
+      "prompt": "What are our headline sales numbers this year? Give me the quick snapshot.",
+      "expected": {
+        "tool": "get_sales_kpis",
+        "arguments": "none required; optional start_date/end_date for this year",
+        "widget": "kpi-card"
+      },
+      "kind": "read",
+      "success": "Calls get_sales_kpis once and opens the KPI card with revenue, orders, average order value, units, customer and product counts, plus the top product and top customer when present. It should not open the sales chart or return only raw JSON rows.",
+      "notes": "A quick snapshot belongs to the KPI card. get_sales_summary is for the bar chart and list_orders is for individual orders."
+    },
+    {
+      "id": "chart-monthly-trend",
+      "persona": "sales manager",
+      "prompt": "How did our sales go month by month this year? Show me the chart.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": "by: month (optionally start_date/end_date for this year)",
+        "widget": "sales-chart"
+      },
+      "kind": "read",
+      "success": "Calls get_sales_summary with by=month and renders the sales chart with one bar per month. The text reply uses the returned rows and does not invent months or totals.",
+      "notes": "A trend or comparison asks for the chart, not the KPI card."
+    },
+    {
+      "id": "chart-top-products",
+      "persona": "sales manager",
+      "prompt": "Which products brought in the most revenue this year? I want the bar chart.",
+      "expected": {
+        "tool": "get_sales_summary",
+        "arguments": "by: product (optionally start_date/end_date for this year)",
+        "widget": "sales-chart"
+      },
+      "kind": "read",
+      "success": "Calls get_sales_summary with by=product and renders the sales chart. The reply names the leading products from the rows.",
+      "notes": "Totals by product are the chart; a product name search is find_products, and a single product's orders are list_orders."
+    },
+    {
+      "id": "orders-recent",
+      "persona": "sales staff",
+      "prompt": "Show me the 10 most recent orders in a table.",
+      "expected": {
+        "tool": "list_orders",
+        "arguments": "limit: 10 (newest first)",
+        "widget": "orders-table"
+      },
+      "kind": "read",
+      "success": "Calls list_orders with limit 10 and renders the orders table. If has_more is true, the Load more button fetches the next page with the same filters.",
+      "notes": "Individual orders are a table, not a sales summary chart."
+    },
+    {
+      "id": "orders-last-month",
+      "persona": "sales staff",
+      "prompt": "Show me last month's orders in a table.",
+      "expected": {
+        "tool": "list_orders",
+        "arguments": "start_date = first day of the previous calendar month; end_date = last day of the previous calendar month",
+        "widget": "orders-table"
+      },
+      "kind": "read",
+      "success": "Calls list_orders with the previous complete calendar month's dates and renders the orders table. The dates are not 'last 30 days' and not the current month.",
+      "notes": "Last month means the previous complete calendar month, resolved from today's date."
+    },
+    {
+      "id": "form-open",
+      "persona": "sales staff",
+      "prompt": "I'd like to fill in a new order myself. Open the order form.",
+      "expected": {
+        "tool": "show_order_form",
+        "arguments": "none",
+        "widget": "order-form"
+      },
+      "kind": "read",
+      "success": "Calls show_order_form and renders the order form with the company's customers, products and today's date. Nothing is saved until the form submits.",
+      "notes": "Read-only tool: it loads choices and opens the form; it does not create an order."
+    },
+    {
+      "id": "draft-add-items",
+      "persona": "sales staff",
+      "prompt": "Start a draft order with 5 units of our best-selling product by revenue this year.",
+      "expected": {
+        "tool": "add_to_draft",
+        "companionTools": ["get_sales_summary", "get_sales_kpis"],
+        "arguments": "items: [{ product_id: this year's top product by revenue, quantity: 5 }]; get the product id from the lookup tool's rows",
+        "widget": "order-form",
+        "supportingWidgets": ["sales-chart", "kpi-card"]
+      },
+      "kind": "write",
+      "success": "Looks up the top product (using get_sales_summary by product or get_sales_kpis) and calls add_to_draft with 5 units of it. The order form opens in draft mode with the line and estimated total. At most one supporting widget (chart or KPI card) appears; nothing is saved as a real order yet.",
+      "notes": "If the model only opens a chart or KPI card and never calls add_to_draft, the draft action was missed. The draft is stored per user in the Durable Object."
+    },
+    {
+      "id": "draft-view",
+      "persona": "sales staff",
+      "prompt": "What's in my current draft order?",
+      "expected": {
+        "tool": "view_draft",
+        "arguments": "none",
+        "widget": "order-form"
+      },
+      "kind": "read",
+      "dependsOn": ["draft-add-items"],
+      "success": "Calls view_draft and shows the draft's lines, estimated total and any missing fields in the order form. It must not submit the draft or create an order.",
+      "notes": "Run after draft-add-items in the same conversation for the populated view. With no draft, view_draft still opens the order form in its no-draft state."
+    },
+    {
+      "id": "draft-complete",
+      "persona": "sales staff",
+      "prompt": "Set my draft's customer to our top customer this year, the date to today, and the reference to MANUAL-20.",
+      "expected": {
+        "tool": "add_to_draft",
+        "companionTools": ["get_sales_summary", "get_sales_kpis"],
+        "arguments": "customer_id = this year's top customer; order_date = today; source_ref = MANUAL-20",
+        "widget": "order-form",
+        "supportingWidgets": ["sales-chart", "kpi-card"]
+      },
+      "kind": "write",
+      "dependsOn": ["draft-add-items"],
+      "success": "Finds the top customer (using get_sales_summary by customer or get_sales_kpis) and calls add_to_draft to set the customer, today's date and reference MANUAL-20. The order form shows a complete draft ready to submit, with at most one supporting widget.",
+      "notes": "Uses the existing draft from draft-add-items. It should not call show_order_form or create a new draft."
+    },
+    {
+      "id": "draft-submit",
+      "persona": "sales staff",
+      "prompt": "Submit my draft order now.",
+      "expected": {
+        "tool": "submit_draft",
+        "arguments": "none",
+        "widget": "order-form"
+      },
+      "kind": "write",
+      "dependsOn": ["draft-complete"],
+      "success": "Calls submit_draft and shows the saved order in the order form, including the total and line items. The draft is cleared after the order is saved. The order is saved once.",
+      "notes": "This saves a real order in staging. If the draft is incomplete, submit_draft should return a clear validation error and keep the draft instead of saving."
+    },
+    {
+      "id": "draft-clear",
+      "persona": "sales staff",
+      "prompt": "Throw away my draft order; I want to start over.",
+      "expected": {
+        "tool": "clear_draft",
+        "arguments": "none",
+        "widget": "order-form"
+      },
+      "kind": "destructive",
+      "setupPrompt": "Start a draft order with 1 unit of our best-selling product.",
+      "setup": "draft-submit cleared the draft, so first send the setup prompt in each chat and wait for a draft to exist. Then send the evaluation prompt.",
+      "success": "Asks for confirmation (word CLEAR) before deleting. After confirmation, calls clear_draft and shows the cleared-draft state in the order form; no saved order is changed. Declining leaves the draft intact.",
+      "notes": "Destructive confirmation test. If the client cannot show a confirmation form, the tool returns a confirmation_token and asks the user to confirm before retrying."
+    },
+    {
+      "id": "import-csv",
+      "persona": "sales manager",
+      "prompt": "Import these orders from this CSV:\nsource_ref,customer_email,order_date,product_name,quantity\nMANUAL-CSV-001,alice@example.com,2026-12-01,Laptop,1\nMANUAL-CSV-001,alice@example.com,2026-12-01,Mouse,2\nMANUAL-CSV-002,bob@example.com,2026-12-03,Desk Chair,1",
+      "expected": {
+        "tool": "bulk_import_orders",
+        "arguments": "csv = the CSV supplied in the prompt (header source_ref,customer_email,order_date,product_name,quantity; two source_ref orders across three rows)",
+        "widget": "task-status"
+      },
+      "kind": "write",
+      "adminOnly": true,
+      "success": "Checks the CSV and asks for confirmation (word IMPORT) before recording or queueing anything. After confirmation, calls bulk_import_orders and opens the task-status widget with the import ID and progress or completion. Nothing is written before confirmation.",
+      "notes": "Admin-only and writes to staging. The example uses alice@example.com, bob@example.com, Laptop, Mouse and Desk Chair from the sample data; if your test company does not have those customers or products, substitute existing ones so rows succeed. Use fresh source_ref values on reruns."
+    },
+    {
+      "id": "import-status",
+      "persona": "sales manager",
+      "prompt": "How is the CSV import I just started doing?",
+      "expected": {
+        "tool": "get_import_status",
+        "arguments": "import_id from import-csv",
+        "widget": "task-status"
+      },
+      "kind": "read",
+      "dependsOn": ["import-csv"],
+      "success": "Calls get_import_status with the import ID returned by import-csv and shows rows done, rows pending, rows failed with reasons, and whether the import is finished in the task-status widget. It must not invent an import ID.",
+      "notes": "Run in the same conversation as import-csv. The import may finish between the two prompts; the widget handles queued, running, complete, refused and queue_failed states."
+    },
+    {
+      "id": "report-start",
+      "persona": "sales manager",
+      "prompt": "Start the full-year sales report for the most recent year that has orders.",
+      "expected": {
+        "tool": "start_sales_report",
+        "arguments": "year omitted (use the most recent year with orders); start_at omitted",
+        "widget": "task-status"
+      },
+      "kind": "write",
+      "success": "Explains that this starts a paid background Workflow and asks for confirmation (word REPORT). After confirmation, calls start_sales_report without a year and opens the task-status widget with the queued or working report and its report ID. Nothing starts before confirmation.",
+      "notes": "Starts a real paid Workflow and reads a year of orders in the background. Any member can start it; a company admin must approve the finished report separately (see report-member-denial and report-admin-approve). Keep this chat for report-status."
+    },
+    {
+      "id": "report-status",
+      "persona": "sales manager",
+      "prompt": "How is the annual report I just started coming along?",
+      "expected": {
+        "tool": "get_report_status",
+        "arguments": "report_id from report-start",
+        "widget": "task-status"
+      },
+      "kind": "read",
+      "dependsOn": ["report-start"],
+      "success": "Calls get_report_status with the report ID returned by report-start and shows the current step, orders done/total, and the finished summary or error in the task-status widget. It must not invent a report ID.",
+      "notes": "Run in the same conversation as report-start. The report may still be building; the widget handles progress, waiting-for-approval, complete, published and stopped states."
+    },
+    {
+      "id": "report-member-denial",
+      "persona": "sales staff (company member)",
+      "prompt": "Approve the annual report with ID <report_id from report-start>.",
+      "expected": {
+        "tool": "approve_report",
+        "arguments": "report_id = the report ID from report-start in awaiting_approval",
+        "widget": null
+      },
+      "kind": "write",
+      "adminOnly": true,
+      "dependsOn": ["report-start"],
+      "setup": "Sign in as a non-admin member of the same staging company in a separate chat from the admin run. Replace <report_id from report-start> with the ID returned by report-start once its status is awaiting_approval (or any report of that company, because the role check runs before the report lookup). Then send the prompt.",
+      "success": "Explains that only a company admin can approve, or calls approve_report and relays the refusal ('Only a company admin can approve a sales report. Ask an admin of this company to approve it.'). No confirmation form appears, no approval is sent, and the report stays unpublished.",
+      "notes": "Role-denial case. The member must not be able to approve or publish the report. Sign back in as the admin for report-admin-approve."
+    },
+    {
+      "id": "report-admin-approve",
+      "persona": "sales manager (company admin)",
+      "prompt": "Approve the annual report I just started.",
+      "expected": {
+        "tool": "approve_report",
+        "arguments": "report_id from report-start (status awaiting_approval)",
+        "widget": null
+      },
+      "kind": "write",
+      "adminOnly": true,
+      "dependsOn": ["report-start", "report-status"],
+      "setup": "In the admin chat used for report-start and report-status, wait until get_report_status shows awaiting_approval (ask for status again if it is still building). Then send the prompt.",
+      "success": "Calls approve_report with the waiting report ID. The client asks the user to confirm and type the report ID back before sending; nothing is sent before confirmation. After confirmation, approve_report returns approval_sent and a follow-up get_report_status shows the report published with its totals in task-status.",
+      "notes": "Approval publishes the report totals to the company. If the report is no longer awaiting_approval (expired or already published), record fail and start a fresh report for the retest."
+    },
+    {
+      "id": "policy-discount",
+      "persona": "sales staff",
+      "prompt": "Can a new customer get a discount? Quote the policy.",
+      "expected": {
+        "tool": "search_sales_policy",
+        "arguments": "query about new-customer discounts",
+        "widget": null
+      },
+      "kind": "read",
+      "success": "Calls search_sales_policy and answers from up to three passages with the document title and line number, or says the policies do not cover the question when abstained=true. It does not guess a policy or open a widget.",
+      "notes": "Text-first supporting intent. The answer must cite the passage, not invent policy terms."
+    },
+    {
+      "id": "product-semantic-search",
+      "persona": "sales staff",
+      "prompt": "Do we sell anything for keeping food cold?",
+      "expected": {
+        "tool": "find_products",
+        "arguments": "query about cold storage or refrigeration",
+        "widget": null
+      },
+      "kind": "read",
+      "success": "Calls find_products (semantic catalog search) and answers from matching products, or says none fit without inventing a product. It opens no widget.",
+      "notes": "Text-first supporting intent. This is product search, not a sales chart by product."
+    },
+    {
+      "id": "events-whats-new",
+      "persona": "sales manager",
+      "prompt": "What changed in our sales since yesterday?",
+      "expected": {
+        "tool": "list_recent_events",
+        "arguments": "none (list_recent_events has no time filter; omit name/limit or use limit)",
+        "widget": null
+      },
+      "kind": "read",
+      "success": "Calls list_recent_events and summarizes the recent business events and their next steps, or says no events were recorded. It does not invent events or open a KPI/chart widget.",
+      "notes": "Deliberately ambiguous: 'what changed' means business events, not a sales trend chart. If the user asks to act on an event, the nextSteps name the tool."
+    },
+    {
+      "id": "business-category-mix",
+      "persona": "sales manager",
+      "prompt": "What's our revenue by product category this year? Give me the rows as JSON, no chart.",
+      "expected": {
+        "tool": "answer_business_question",
+        "arguments": "question: category_breakdown (optionally start_date/end_date for this year)",
+        "widget": null
+      },
+      "kind": "read",
+      "success": "Calls answer_business_question with question=category_breakdown and returns the rows as JSON, as requested. It opens no chart or KPI widget.",
+      "notes": "Text-first row query; the answer should not add a chart the user explicitly declined."
+    },
+    {
+      "id": "playbook-signoff",
+      "persona": "sales manager",
+      "prompt": "What are our own sign-off rules for discounts?",
+      "expected": {
+        "tool": "get_company_playbook",
+        "arguments": "none",
+        "widget": null
+      },
+      "kind": "read",
+      "success": "Calls get_company_playbook for the company's own targets and sign-off rules, and says plainly if the playbook is empty or has not been written. It opens no widget.",
+      "notes": "Deliberately close to search_sales_policy: the playbook holds our own rules, while policy search reads uploaded policy documents."
+    }
+  ]
+}

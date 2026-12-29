@@ -1,0 +1,26 @@
+{
+  "kpi-card": {
+    "title": "KPI card",
+    "description": "One headline number or a small grid of metrics for a period, such as revenue, order count, average order value or customer count. Use when the user asks for a single figure or a quick snapshot; use the sales chart when they ask how sales trend or compare by month, product or customer, and the orders table when they want individual orders."
+  },
+  "orders-table": {
+    "title": "Orders table",
+    "description": "A bounded, paged table of individual sales orders, newest first, with date, reference, customer, line count and total. Use when the user asks to list, show or check orders; use the sales chart for totals grouped by month, product or customer, and the KPI card for a single number."
+  },
+  "sales-chart": {
+    "title": "Sales chart",
+    "description": "A bar chart of sales totals grouped by month, product or customer, one bar per group with order and quantity counts. Use when the user asks how sales trend, compare groups, or which products or customers lead; use the KPI card for a single figure and the orders table for individual orders."
+  },
+  "order-form": {
+    "title": "New order form",
+    "description": "A fillable form for entering a new sales order: pick a customer, add products and quantities, check the estimated total, then save through create_order. Also shows the signed-in user's saved draft and any missing fields, a submitted order, or a cleared draft when draft tools run. Use when the user wants to fill in an order themselves or build one over messages; use create_order directly only when every field is already in the message."
+  },
+  "task-status": {
+    "title": "Report",
+    "description": "Progress and results for a long-running report, background task or CSV import: current step, orders or rows read, finished summary, approval wait, failed rows or queue failure. Use when the user starts, imports or checks a report, task or import; use the KPI card or sales chart for immediate sales numbers."
+  },
+  "plan-card": {
+    "title": "Plan and usage",
+    "description": "The company's current billing plan and monthly tool-call usage: plan, price, calls used and remaining, reset date, and the next plan with a plain upgrade page link. Use when the user asks about their plan, usage or limit. It shows no checkout form and does not start a payment; upgrades go through Stripe Checkout outside the widget and the plan changes only after Stripe's verified webhook."
+  }
+}
