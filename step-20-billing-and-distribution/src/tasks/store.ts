@@ -24,6 +24,7 @@
 
 import type { ReportParams } from "../workflows/params";
 import { STARTER_REMOVED_REASON } from "../workflows/approval";
+import { SUBSCRIPTION_CANCELLED_REASON } from "../billing/subscription";
 import { getReport, type ReportRow } from "../workflows/report-store";
 import { MAX_ORDERS } from "../workflows/report-store";
 import type { TenantContext } from "../db/tenant";
@@ -108,11 +109,11 @@ export function workflowToTaskStatus(
     case "no_data":
       return { status: "completed", statusMessage: "No orders were recorded for this year." };
     case "refused":
-      // The starter left the company while the task waited for their answer: the run was
-      // stopped on purpose and no answer can ever arrive, so the task is cancelled, with
-      // the reason as its statusMessage. Every other refusal is a failure.
-      if (reason === STARTER_REMOVED_REASON) {
-        return { status: "cancelled", statusMessage: STARTER_REMOVED_REASON };
+      // The starter left the company, or the company's subscription was cancelled, while
+      // the task waited: the run was stopped on purpose and cannot continue, so the task
+      // is cancelled with the reason as its statusMessage. Every other refusal is a failure.
+      if (reason === STARTER_REMOVED_REASON || reason === SUBSCRIPTION_CANCELLED_REASON) {
+        return { status: "cancelled", statusMessage: reason };
       }
       return { status: "failed", error: "The report was refused." };
     case "expired":

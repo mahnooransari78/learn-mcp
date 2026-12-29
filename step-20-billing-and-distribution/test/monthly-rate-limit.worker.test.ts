@@ -51,6 +51,24 @@ describe("per-minute refusals never spend monthly quota", () => {
     expect(await monthlyCount(org)).toBe(0);
   });
 
+  it("counts twenty simultaneous tool calls one at a time without passing the limit", async () => {
+    const org = "org_monthly_concurrent";
+    const nowMs = Date.parse("2026-12-15T12:00:00.000Z");
+    const companyState = env.USER_STATE.getByName(`org:${org}`);
+
+    // Twenty calls arrive at once against a limit of five. The Durable Object must count
+    // them one at a time: exactly five allowed, the stored count five, never more.
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () => companyState.consumeMonthlyToolCall(5, nowMs)),
+    );
+
+    const allowed = results.filter((result) => result.allowed);
+    expect(allowed).toHaveLength(5);
+    expect(allowed.map((result) => result.used).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+    expect(results.filter((result) => !result.allowed)).toHaveLength(15);
+    expect(await monthlyCount(org)).toBe(5);
+  });
+
   it("does not charge the monthly counter for a write refused by the write limit", async () => {
     const org = "org_monthly_write_limit";
     const user = "user_monthly_write_limit";

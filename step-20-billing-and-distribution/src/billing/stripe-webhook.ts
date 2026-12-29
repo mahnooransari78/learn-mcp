@@ -1,6 +1,14 @@
 import { routeTenant } from "../db/router";
 import { logDatabaseFailure, safeErrorDetails } from "../tools/errors";
-import { applyStripePlanChange, findCompanyForCheckoutSession, type PlanChangeOutcome, type StripePlanChange } from "./store";
+import {
+  applyStripePlanChange,
+  applySubscriptionCancelled,
+  findCompanyForCheckoutSession,
+  findCompanyForSubscription,
+  type PlanChangeOutcome,
+  type StripePlanChange,
+  type StripeSubscriptionCancellation,
+} from "./store";
 import { processStripeWebhook, STRIPE_SIGNATURE_HEADER, type StripeWebhookStore } from "./webhook";
 
 // The Worker-side adapter for POST /stripe/webhook.
@@ -38,9 +46,23 @@ export function stripeWebhookStore(env: Env): StripeWebhookStore {
       }
       return null;
     },
+    async findOrgForSubscription(subscriptionId) {
+      for (const connectionString of connectionStrings) {
+        const orgId = await findCompanyForSubscription(connectionString, subscriptionId);
+        if (orgId) return orgId;
+      }
+      return null;
+    },
     async applyCheckoutCompleted(orgId, change: StripePlanChange): Promise<PlanChangeOutcome> {
       const route = await routeTenant(orgId, env);
       return applyStripePlanChange({ connectionString: route.connectionString, orgId }, change);
+    },
+    async applySubscriptionCancelled(
+      orgId,
+      change: StripeSubscriptionCancellation,
+    ): Promise<PlanChangeOutcome> {
+      const route = await routeTenant(orgId, env);
+      return applySubscriptionCancelled({ connectionString: route.connectionString, orgId }, change);
     },
   };
 }

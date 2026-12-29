@@ -267,11 +267,13 @@ async function main() {
     `REVOKE TRUNCATE ON ALL TABLES IN SCHEMA public FROM ${role}`,
     `REVOKE TRUNCATE ON ALL TABLES IN SCHEMA staging FROM ${role}`,
 
-    // The only function the connector may call is the one narrow billing lookup from
-    // migration 0018. It returns just the company ID for an exact Checkout session ID.
+    // The only functions the connector may call are the two narrow billing lookups: 0018's
+    // Checkout session lookup and 0019's subscription lookup. Each returns just the company
+    // ID for an exact Stripe ID.
     `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC`,
     `REVOKE EXECUTE ON ALL FUNCTIONS IN SCHEMA public FROM ${role}`,
     `GRANT EXECUTE ON FUNCTION public.billing_org_for_checkout_session(TEXT) TO ${role}`,
+    `GRANT EXECUTE ON FUNCTION public.billing_org_for_subscription(TEXT) TO ${role}`,
 
     // Predictable, bounded sessions.
     `ALTER ROLE ${role} SET search_path = public, pg_catalog`,
@@ -325,6 +327,7 @@ async function main() {
     can_update_events: boolean;
     can_delete_events: boolean;
     can_lookup_billing_org: boolean;
+    can_lookup_billing_org_by_subscription: boolean;
   }>(
     `SELECT
        has_schema_privilege($1::text, 'public', 'CREATE') AS can_create_public,
@@ -358,7 +361,12 @@ async function main() {
          $1::text,
          'public.billing_org_for_checkout_session(text)',
          'EXECUTE'
-       ) AS can_lookup_billing_org`,
+       ) AS can_lookup_billing_org,
+       has_function_privilege(
+         $1::text,
+         'public.billing_org_for_subscription(text)',
+         'EXECUTE'
+       ) AS can_lookup_billing_org_by_subscription`,
     [role],
   );
   const superuserMember = await client.query<{ is_member: boolean }>(
@@ -414,6 +422,9 @@ async function main() {
   if (p.can_delete_events) failures.push('DELETE on public.stripe_events must be false');
   if (!p.can_lookup_billing_org) {
     failures.push('EXECUTE on public.billing_org_for_checkout_session(text) must be true');
+  }
+  if (!p.can_lookup_billing_org_by_subscription) {
+    failures.push('EXECUTE on public.billing_org_for_subscription(text) must be true');
   }
   if (superuserMember.rows[0]?.is_member) failures.push('must not be a member of neon_superuser');
 

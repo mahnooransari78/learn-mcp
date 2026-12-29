@@ -16,7 +16,12 @@ import {
   planById,
   type PlanId,
 } from "../src/billing/plans.js";
-import type { CheckoutSessionRecord, PlanChangeOutcome, StripePlanChange } from "../src/billing/store.js";
+import type {
+  CheckoutSessionRecord,
+  PlanChangeOutcome,
+  StripePlanChange,
+  StripeSubscriptionCancellation,
+} from "../src/billing/store.js";
 import { createStripeCheckoutGateway, BillingNotConfiguredError } from "../src/billing/stripe-gateway.js";
 import {
   processStripeWebhook,
@@ -468,14 +473,22 @@ type StoredSession = { orgId: string; planId: PlanId; createdBy: string };
 
 class MemoryWebhookStore implements StripeWebhookStore {
   readonly sessions = new Map<string, StoredSession>();
+  readonly subscriptions = new Map<string, string>();
   readonly events = new Set<string>();
   readonly plans = new Map<string, { planId: PlanId; appliedCreated: number }>();
   readonly findCalls: string[] = [];
+  readonly subscriptionFindCalls: string[] = [];
   readonly applyCalls: Array<{ orgId: string; change: StripePlanChange }> = [];
+  readonly cancelCalls: Array<{ orgId: string; change: StripeSubscriptionCancellation }> = [];
 
   async findOrgForCheckoutSession(sessionId: string): Promise<string | null> {
     this.findCalls.push(sessionId);
     return this.sessions.get(sessionId)?.orgId ?? null;
+  }
+
+  async findOrgForSubscription(subscriptionId: string): Promise<string | null> {
+    this.subscriptionFindCalls.push(subscriptionId);
+    return this.subscriptions.get(subscriptionId) ?? null;
   }
 
   async applyCheckoutCompleted(orgId: string, change: StripePlanChange): Promise<PlanChangeOutcome> {
@@ -486,9 +499,62 @@ class MemoryWebhookStore implements StripeWebhookStore {
     this.events.add(change.eventId);
     const current = this.plans.get(orgId);
     if (current && change.eventCreated < current.appliedCreated) return { status: "stale" };
+    if (change.stripeSubscriptionId) {
+      this.subscriptions.set(change.stripeSubscriptionId, orgId);
+    }
     this.plans.set(orgId, { planId: session.planId, appliedCreated: change.eventCreated });
     return { status: "applied", planId: session.planId };
   }
+
+  async applySubscriptionCancelled(
+    orgId: string,
+    change: StripeSubscriptionCancellation,
+  ): Promise<PlanChangeOutcome> {
+    this.cancelCalls.push({ orgId, change });
+    if (this.subscriptions.get(change.stripeSubscriptionId) !== orgId) {
+      return { status: "unknown_subscription" };
+    }
+    if (this.events.has(change.eventId)) return { status: "duplicate" };
+    this.events.add(change.eventId);
+    const current = this.plans.get(orgId);
+    if (current && change.eventCreated < current.appliedCreated) return { status: "stale" };
+    this.plans.set(orgId, { planId: "starter", appliedCreated: change.eventCreated });
+    return { status: "applied", planId: "starter" };
+  }
+}
+
+function subscriptionDeletedEvent(options: {
+  eventId: string;
+  subscriptionId: string;
+  created: number;
+  metadataOrg?: string;
+}): { payload: string; signature: string } {
+  const payload = JSON.stringify({
+    id: options.eventId,
+    object: "event",
+    api_version: "2025-01-01",
+    created: options.created,
+    livemode: false,
+    pending_webhooks: 1,
+    request: { id: null, idempotency_key: null },
+    type: "customer.subscription.deleted",
+    data: {
+      object: {
+        id: options.subscriptionId,
+        object: "subscription",
+        status: "canceled",
+        customer: "cus_test_a",
+        metadata: options.metadataOrg
+          ? { org_id: options.metadataOrg, orgId: options.metadataOrg }
+          : {},
+      },
+    },
+  });
+  const signature = Stripe.webhooks.generateTestHeaderString({
+    payload,
+    secret: WEBHOOK_SECRET,
+  });
+  return { payload, signature };
 }
 
 function checkoutEvent(options: {
@@ -678,4 +744,99 @@ test("an unknown Checkout session or an unrelated event type changes nothing", a
   assert.equal(unrelatedResult.status, 200);
   assert.equal(unrelatedResult.body.ignored, "unsupported_event");
   assert.equal(store.findCalls.length, 1, "only the checkout event did a lookup");
+});
+
+test("a subscription cancellation cancels the company stored for that subscription, never metadata", async () => {
+  const store = new MemoryWebhookStore();
+  store.subscriptions.set("sub_test_cancel", OTHER_ADMIN.orgId);
+  store.plans.set(OTHER_ADMIN.orgId, { planId: "growth", appliedCreated: 1_700_000_000 });
+
+  // Metadata names a different company; it must be ignored.
+  const event = subscriptionDeletedEvent({
+    eventId: "evt_test_cancel_metadata",
+    subscriptionId: "sub_test_cancel",
+    created: 1_700_000_500,
+    metadataOrg: "org_victim",
+  });
+  const result = await processStripeWebhook(event.payload, event.signature, WEBHOOK_SECRET, store);
+
+  assert.equal(result.status, 200);
+  assert.equal(result.body.applied, true);
+  assert.equal(result.body.plan, "starter");
+  assert.equal(result.body.subscription, "cancelled");
+  assert.deepEqual(store.subscriptionFindCalls, ["sub_test_cancel"]);
+  assert.equal(store.cancelCalls.length, 1);
+  assert.equal(store.cancelCalls[0]!.orgId, OTHER_ADMIN.orgId);
+  assert.equal(store.plans.get(OTHER_ADMIN.orgId)?.planId, "starter");
+  assert.equal(store.plans.get("org_victim"), undefined, "the metadata company must not change");
+});
+
+test("a cancellation delivered twice changes the plan once and an older one cannot undo a resubscribe", async () => {
+  const store = new MemoryWebhookStore();
+  store.subscriptions.set("sub_test_cancel", ADMIN.orgId);
+  store.sessions.set("cs_test_resubscribe", {
+    orgId: ADMIN.orgId,
+    planId: "growth",
+    createdBy: ADMIN.userId,
+  });
+
+  const cancelled = subscriptionDeletedEvent({
+    eventId: "evt_test_cancel_duplicate",
+    subscriptionId: "sub_test_cancel",
+    created: 1_700_001_000,
+  });
+  const first = await processStripeWebhook(
+    cancelled.payload,
+    cancelled.signature,
+    WEBHOOK_SECRET,
+    store,
+  );
+  const second = await processStripeWebhook(
+    cancelled.payload,
+    cancelled.signature,
+    WEBHOOK_SECRET,
+    store,
+  );
+  assert.equal(first.body.applied, true);
+  assert.equal(second.body.duplicate, true);
+  assert.equal(store.events.size, 1);
+
+  // A later Checkout (a resubscribe) moves the company back to Growth.
+  const resubscribe = checkoutEvent({
+    eventId: "evt_test_resubscribe",
+    sessionId: "cs_test_resubscribe",
+    created: 1_700_001_100,
+  });
+  const applied = await processStripeWebhook(
+    resubscribe.payload,
+    resubscribe.signature,
+    WEBHOOK_SECRET,
+    store,
+  );
+  assert.equal(applied.body.applied, true);
+  assert.equal(store.plans.get(ADMIN.orgId)?.planId, "growth");
+
+  // An older cancellation arriving late is acknowledged as stale and ignored.
+  const older = subscriptionDeletedEvent({
+    eventId: "evt_test_cancel_older",
+    subscriptionId: "sub_test_cancel",
+    created: 1_700_000_900,
+  });
+  const late = await processStripeWebhook(older.payload, older.signature, WEBHOOK_SECRET, store);
+  assert.equal(late.status, 200);
+  assert.equal(late.body.stale, true);
+  assert.equal(store.plans.get(ADMIN.orgId)?.planId, "growth");
+});
+
+test("a cancellation for an unknown subscription is acknowledged and changes nothing", async () => {
+  const store = new MemoryWebhookStore();
+  const event = subscriptionDeletedEvent({
+    eventId: "evt_test_unknown_subscription",
+    subscriptionId: "sub_test_never_stored",
+    created: 1_700_000_400,
+  });
+  const result = await processStripeWebhook(event.payload, event.signature, WEBHOOK_SECRET, store);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.ignored, "unknown_subscription");
+  assert.equal(store.cancelCalls.length, 0);
 });

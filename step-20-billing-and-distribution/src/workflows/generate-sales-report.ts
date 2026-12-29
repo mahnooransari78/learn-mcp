@@ -47,10 +47,13 @@
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
 import type { OrderCursor } from "../sales/cursor";
+import type { TenantContext } from "../db/tenant";
+import { SUBSCRIPTION_CANCELLED_REASON } from "../billing/subscription";
 import {
   APPROVAL_WINDOW,
   CONFIRM_WINDOW,
   approvalEventSchema,
+  checkActiveSubscription,
   checkApprovalRights,
   checkConfirmationRights,
   checkStarterMembership,
@@ -102,6 +105,16 @@ class StarterRemovedError extends NonRetryableError {
   }
 }
 
+// Thrown when a mid-run check finds the company's subscription was cancelled (a Stripe
+// customer.subscription.deleted webhook while the report was queued, reading or waiting).
+// Like StarterRemovedError, stopAfterFailure records `refused` with the shared reason so
+// the task store reports it as cancelled rather than failed.
+class SubscriptionCancelledError extends NonRetryableError {
+  constructor() {
+    super(SUBSCRIPTION_CANCELLED_REASON);
+  }
+}
+
 // Re-checks the starter's current membership in D1. The role captured when the tool
 // answered is not authority: the run can sleep for a day (or wait a week for an approval),
 // so this is called inside the same step as each consequential action it guards.
@@ -112,6 +125,16 @@ async function requireStarterMembership(env: Env, access: { orgId: string; userI
   });
   if (!decision.allowed) {
     throw new StarterRemovedError();
+  }
+}
+
+// Re-checks the company's plan row inside each step that reads company data or writes
+// progress. A subscription cancelled while the report was queued must stop the work at the
+// next run-time check, not finish on a plan the company no longer has.
+async function requireActiveSubscription(ctx: TenantContext): Promise<void> {
+  const decision = await checkActiveSubscription(ctx);
+  if (!decision.allowed) {
+    throw new SubscriptionCancelledError();
   }
 }
 
@@ -223,6 +246,7 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
         // have a report built for them.
         await requireStarterMembership(this.env, access);
         const ctx = await tenantContextFromEnv(this.env, access.orgId);
+        await requireActiveSubscription(ctx);
         const year = access.year ?? (await latestSalesYear(ctx)) ?? new Date().getUTCFullYear();
 
         // The year is data-derived, so check it here rather than trusting the tool.
@@ -409,6 +433,7 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
           // on the next page rather than only at publish time.
           await requireStarterMembership(this.env, access);
           const ctx = await tenantContextFromEnv(this.env, access.orgId);
+          await requireActiveSubscription(ctx);
           await saveProgress(ctx, access.reportId, {
             ordersDone,
             pagesDone: page,
@@ -437,6 +462,7 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
         // an admin to approve on behalf of someone who has already left the company.
         await requireStarterMembership(this.env, access);
         const ctx = await tenantContextFromEnv(this.env, access.orgId);
+        await requireActiveSubscription(ctx);
         return { saved: await saveReportForApproval(ctx, access.reportId, summary) };
       });
       // Step 7 waits for a person.
@@ -519,6 +545,7 @@ export class GenerateSalesReportWorkflow extends WorkflowEntrypoint<Env, ReportP
       // resurrect the report.
       const outcome = await step.do("re-check rights and publish", DB_STEP, async () => {
         const ctx = await tenantContextFromEnv(this.env, access.orgId);
+        await requireActiveSubscription(ctx);
         const rights = await checkApprovalRights(directoryFromEnv(this.env), {
           orgId: access.orgId,
           approverId: approval.approverId,
@@ -602,14 +629,18 @@ async function stopAfterFailure(
     error: unknown;
   },
 ): Promise<void> {
-  // A starter removed mid-run is a refusal, not a failure: the run stopped for a reason the
-  // task store can explain, so the row status and reason must match that pair exactly.
+  // A starter removed mid-run, or a subscription cancelled mid-run, is a refusal, not a
+  // failure: the run stopped for a reason the task store can explain, so the row status and
+  // reason must match that pair exactly.
   const removed = input.error instanceof StarterRemovedError;
+  const subscriptionCancelled = input.error instanceof SubscriptionCancelledError;
   const reason = removed
     ? STARTER_REMOVED_REASON
-    : input.error instanceof NonRetryableError
-      ? input.error.message
-      : FAILED_REASON;
+    : subscriptionCancelled
+      ? SUBSCRIPTION_CANCELLED_REASON
+      : input.error instanceof NonRetryableError
+        ? input.error.message
+        : FAILED_REASON;
 
   console.error("Sales report run stopped", {
     operation: "sales_report.workflow",
@@ -624,7 +655,7 @@ async function stopAfterFailure(
         reportId: input.reportId,
         userId: input.userId,
         year: input.year,
-        status: removed ? "refused" : "failed",
+        status: removed || subscriptionCancelled ? "refused" : "failed",
         reason: reason.slice(0, 500),
       });
       return { stopped: true };

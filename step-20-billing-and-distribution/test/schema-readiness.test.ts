@@ -207,11 +207,32 @@ test('the billing tables and narrow session lookup are ready for app_connector',
              'app_connector',
              'public.billing_org_for_checkout_session(text)',
              'EXECUTE'
-           ) AS can_execute`,
+           ) AS can_execute,
+           to_regprocedure('public.billing_org_for_subscription(text)') IS NOT NULL AS sub_exists,
+           has_function_privilege(
+             'app_connector',
+             'public.billing_org_for_subscription(text)',
+             'EXECUTE'
+           ) AS sub_can_execute`,
       )
-    ).rows[0] as { exists: boolean; can_execute: boolean } | undefined;
+    ).rows[0] as
+      | {
+          exists: boolean;
+          can_execute: boolean;
+          sub_exists: boolean;
+          sub_can_execute: boolean;
+        }
+      | undefined;
     assert.ok(lookup?.exists, 'the narrow billing lookup function is missing; run npm run migrate');
     assert.ok(lookup?.can_execute, 'app_connector cannot execute the narrow billing lookup');
+    assert.ok(
+      lookup?.sub_exists,
+      'the narrow subscription lookup function is missing; run npm run migrate',
+    );
+    assert.ok(
+      lookup?.sub_can_execute,
+      'app_connector cannot execute the narrow subscription lookup',
+    );
   } finally {
     await owner.end();
   }

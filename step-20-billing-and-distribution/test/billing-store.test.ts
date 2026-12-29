@@ -5,7 +5,9 @@ import { Client } from "pg";
 import Stripe from "stripe";
 import {
   applyStripePlanChange,
+  applySubscriptionCancelled,
   findCompanyForCheckoutSession,
+  findCompanyForSubscription,
   readCompanyPlan,
   recordCheckoutSession,
 } from "../src/billing/store.js";
@@ -105,8 +107,47 @@ function signedCheckoutEvent(options: {
 function webhookStore(): StripeWebhookStore {
   return {
     findOrgForCheckoutSession: (id) => findCompanyForCheckoutSession(databaseUrl, id),
+    findOrgForSubscription: (id) => findCompanyForSubscription(databaseUrl, id),
     applyCheckoutCompleted: (orgId, change) =>
       applyStripePlanChange({ connectionString: databaseUrl, orgId }, change),
+    applySubscriptionCancelled: (orgId, change) =>
+      applySubscriptionCancelled({ connectionString: databaseUrl, orgId }, change),
+  };
+}
+
+function signedSubscriptionDeletedEvent(options: {
+  eventId: string;
+  subscriptionId: string;
+  created: number;
+  metadataOrg?: string;
+}): { payload: string; signature: string } {
+  const payload = JSON.stringify({
+    id: options.eventId,
+    object: "event",
+    api_version: "2025-01-01",
+    created: options.created,
+    livemode: false,
+    pending_webhooks: 1,
+    request: { id: null, idempotency_key: null },
+    type: "customer.subscription.deleted",
+    data: {
+      object: {
+        id: options.subscriptionId,
+        object: "subscription",
+        status: "canceled",
+        customer: "cus_test_billing",
+        metadata: options.metadataOrg
+          ? { org_id: options.metadataOrg, orgId: options.metadataOrg }
+          : {},
+      },
+    },
+  });
+  return {
+    payload,
+    signature: Stripe.webhooks.generateTestHeaderString({
+      payload,
+      secret: WEBHOOK_SECRET,
+    }),
   };
 }
 
@@ -313,6 +354,79 @@ test("an older event arriving after a newer plan change is stored but ignored", 
   } finally {
     await db.end().catch(() => undefined);
   }
+});
+
+test("a signed subscription cancellation returns the company to Starter and ignores metadata", async () => {
+  const orgA = newOrg("cancel_a");
+  const orgB = newOrg("cancel_b");
+  const ctxA = tenantCtx(orgA);
+  const ctxB = tenantCtx(orgB);
+  const sessionId = newSessionId();
+  const subscriptionId = `sub_test_${randomUUID().replace(/-/g, "")}`;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+
+  await recordCheckoutSession(ctxA, {
+    sessionId,
+    planId: "growth",
+    createdBy: "user_billing_a",
+  });
+  const upgraded = await applyStripePlanChange(ctxA, {
+    eventId: newEventId(),
+    eventType: "checkout.session.completed",
+    eventCreated: nowSeconds - 30,
+    checkoutSessionId: sessionId,
+    stripeCustomerId: "cus_test_billing",
+    stripeSubscriptionId: subscriptionId,
+  });
+  assert.equal(upgraded.status, "applied");
+  assert.equal(await findCompanyForSubscription(databaseUrl, subscriptionId), orgA);
+
+  const store = webhookStore();
+  const event = signedSubscriptionDeletedEvent({
+    eventId: newEventId(),
+    subscriptionId,
+    created: nowSeconds - 5,
+    metadataOrg: orgB,
+  });
+  const result = await processStripeWebhook(event.payload, event.signature, WEBHOOK_SECRET, store);
+  assert.equal(result.status, 200);
+  assert.equal(result.body.applied, true);
+  assert.equal(result.body.plan, "starter");
+  assert.equal(result.body.subscription, "cancelled");
+
+  const planA = await readCompanyPlan(ctxA);
+  assert.equal(planA.planId, "starter");
+  assert.equal(planA.subscriptionStatus, "cancelled");
+  assert.ok(planA.subscriptionCancelledAt instanceof Date);
+  assert.equal(planA.stripeSubscriptionId, subscriptionId);
+
+  const planB = await readCompanyPlan(ctxB);
+  assert.equal(planB.subscriptionStatus, "active");
+  assert.equal(planB.lastEventId, null, "company B, named only in metadata, must be untouched");
+
+  // Redelivery and an older cancellation are acknowledged but change nothing.
+  const duplicate = await processStripeWebhook(event.payload, event.signature, WEBHOOK_SECRET, store);
+  assert.equal(duplicate.status, 200);
+  assert.equal(duplicate.body.duplicate, true);
+
+  const older = signedSubscriptionDeletedEvent({
+    eventId: newEventId(),
+    subscriptionId,
+    created: nowSeconds - 60,
+  });
+  const stale = await processStripeWebhook(older.payload, older.signature, WEBHOOK_SECRET, store);
+  assert.equal(stale.status, 200);
+  assert.equal(stale.body.stale, true);
+
+  // An unknown subscription is ignored before any tenant transaction.
+  const unknown = signedSubscriptionDeletedEvent({
+    eventId: newEventId(),
+    subscriptionId: `sub_test_missing_${randomUUID().replace(/-/g, "")}`,
+    created: nowSeconds,
+  });
+  const ignored = await processStripeWebhook(unknown.payload, unknown.signature, WEBHOOK_SECRET, store);
+  assert.equal(ignored.status, 200);
+  assert.equal(ignored.body.ignored, "unknown_subscription");
 });
 
 test("a second company and session stay isolated from company A's plan rows", async () => {

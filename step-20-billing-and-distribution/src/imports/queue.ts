@@ -19,6 +19,8 @@
 //     and bad rows (recorded on the row). These are acknowledged so they do not burn
 //     retries. Refusing an import is also final: later messages acknowledge immediately.
 
+import { readCompanyPlan } from "../billing/store";
+import { isSubscriptionCancelled, SUBSCRIPTION_CANCELLED_REASON } from "../billing/subscription";
 import type { TenantRoute } from "../db/router";
 import type { Directory, Role } from "../tenant";
 import { withSpan } from "../telemetry";
@@ -101,6 +103,25 @@ async function processMessage(
         ? "The user who started this import is no longer a member of this company."
         : "The user who started this import is no longer a company admin. Bulk imports need an admin.";
     const refused = await refuseOrderImport(ctx, message.importId, tenant.userId, reason);
+    console.info("Order import refused", {
+      operation: "order_import.refused",
+      importId: message.importId,
+      changed: refused,
+    });
+    return;
+  }
+
+  // Re-check the company's subscription on every message, right before the write. A
+  // cancellation while batches are queued must stop the import at its next run-time check
+  // instead of finishing on a plan the company no longer has.
+  const plan = await readCompanyPlan(ctx);
+  if (isSubscriptionCancelled(plan)) {
+    const refused = await refuseOrderImport(
+      ctx,
+      message.importId,
+      tenant.userId,
+      SUBSCRIPTION_CANCELLED_REASON,
+    );
     console.info("Order import refused", {
       operation: "order_import.refused",
       importId: message.importId,

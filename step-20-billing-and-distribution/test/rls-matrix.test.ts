@@ -1,4 +1,4 @@
-import { test, after } from 'node:test';
+import { test as nodeTest } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from 'pg';
 import { OrderValidationError, SalesStore } from '../src/sales/store.js';
@@ -102,17 +102,95 @@ const COMPARISONS = [
   'price_consistency',
 ] as const;
 
-// One connection for the direct database checks. The Worker opens one connection per
-// transaction through Hyperdrive; this test uses a single session so it can also prove
-// that a setting never survives COMMIT.
-const db = new Client({ connectionString: databaseUrl });
-await db.connect();
-after(async () => {
-  await db.end().catch(() => undefined);
-});
+// Direct database checks open a short-lived connection per operation, like the Worker's
+// forTenant does. Keeping one connection open across the whole file left it idle for a
+// minute or more during the parallel store tests, and Neon closes idle pooler sessions;
+// the next use then failed with "Connection terminated unexpectedly". The explicit
+// connection reuse test (Data matrix 3) still uses one local session for its checks.
+function directClient(): Client {
+  return new Client({
+    connectionString: databaseUrl,
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
+  });
+}
+
+async function withDirectClient<T>(fn: (client: Client) => Promise<T>): Promise<T> {
+  return withTransientRetry(async () => {
+    const client = directClient();
+    await client.connect();
+    try {
+      return await fn(client);
+    } finally {
+      await client.end().catch(() => undefined);
+    }
+  });
+}
+
+async function withDirectTenant<T>(
+  orgId: string,
+  fn: (client: Client) => Promise<T>,
+): Promise<T> {
+  return withDirectClient((client) => withTenant(client, orgId, () => fn(client)));
+}
 
 const store1 = new SalesStore(databaseUrl, ORG_1);
 const store2 = new SalesStore(databaseUrl, ORG_2);
+
+// Neon is remote, and the development network occasionally resets a TLS connection mid-run
+// (ECONNRESET / "Connection terminated unexpectedly"). These tests are read-only or roll
+// back their writes, and Data matrix 5 cleans up its one committed test order, so retrying
+// the whole test on a transport failure is safe. SQL errors and failed assertions are never
+// retried; only connection-level errors are.
+const TRANSIENT_ERROR_CODES = new Set([
+  'ECONNABORTED',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EPIPE',
+  'ETIMEDOUT',
+  'EAI_AGAIN',
+]);
+
+function isTransientConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as { code?: unknown; message?: unknown; errors?: unknown };
+  if (typeof candidate.code === 'string' && TRANSIENT_ERROR_CODES.has(candidate.code)) {
+    return true;
+  }
+  if (Array.isArray(candidate.errors) && candidate.errors.some(isTransientConnectionError)) {
+    return true;
+  }
+  const message = typeof candidate.message === 'string' ? candidate.message : '';
+  return /Connection terminated|connection error|read ECONNRESET|socket hang up|timeout expired/i.test(
+    message,
+  );
+}
+
+async function withTransientRetry<T>(fn: () => Promise<T>, attempts = 3): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error;
+      if (!isTransientConnectionError(error) || attempt === attempts) {
+        throw error;
+      }
+      console.warn(`[rls-matrix] transient connection error on attempt ${attempt}/${attempts}; retrying`);
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
+  throw lastError;
+}
+
+function test(name: string, fn: () => Promise<unknown>): void {
+  nodeTest(name, async () => {
+    await withTransientRetry(fn);
+  });
+}
 
 function errorCode(error: unknown): string | undefined {
   return (error as { code?: string }).code;
@@ -168,8 +246,9 @@ function tableAggregateSql(tables: readonly string[] = BUSINESS_TABLES): string 
 // ---------------------------------------------------------------------------
 // Group 1: the roles themselves and every table's policy.
 // ---------------------------------------------------------------------------
-test('Data matrix 1: the connector cannot skip RLS and every table is forced', async () => {
-  const who = await db.query<{
+test('Data matrix 1: the connector cannot skip RLS and every table is forced', () =>
+  withDirectClient(async (client) => {
+  const who = await client.query<{
     current_user: string;
     rolsuper: boolean;
     rolbypassrls: boolean;
@@ -183,7 +262,7 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
   assert.equal(who.rows[0]?.rolbypassrls, false, 'the connector must not BYPASSRLS');
   assert.equal(who.rows[0]?.rolinherit, false, 'the connector must not inherit another role');
 
-  const tables = await db.query<{
+  const tables = await client.query<{
     schema: string;
     name: string;
     rls: boolean;
@@ -211,7 +290,7 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
     assert.equal(table.forced, true, `${table.schema}.${table.name} does not force RLS`);
   }
 
-  const policies = await db.query<{
+  const policies = await client.query<{
     schemaname: string;
     tablename: string;
     qual: string | null;
@@ -236,7 +315,7 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
     }
   }
 
-  const privileges = await db.query<{
+  const privileges = await client.query<{
     schema: string;
     name: string;
     connector_truncate: boolean;
@@ -265,10 +344,11 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
     assert.equal(table.owner_truncate, false, `the owner role may TRUNCATE ${table.name}`);
   }
 
-  // The single deliberate exception to "no SECURITY DEFINER function for the connector":
-  // migration 0018's narrow billing lookup. Prove it is the ONLY one, that its signature
-  // is the expected one (returns only TEXT org_id) and that its search path is fixed.
-  const functions = await db.query<{
+  // The two deliberate exceptions to "no SECURITY DEFINER function for the connector":
+  // migration 0018's Checkout session lookup and migration 0019's subscription lookup.
+  // Prove they are the ONLY ones, that their signatures are the expected ones (each takes
+  // one bound Stripe ID and returns only TEXT org_id) and that their search paths are fixed.
+  const functions = await client.query<{
     schema: string;
     name: string;
     args: string;
@@ -303,19 +383,36 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
         rettype: 'text',
         search_path_fixed: true,
       },
+      {
+        schema: 'public',
+        name: 'billing_org_for_subscription',
+        args: 'p_subscription_id text',
+        rettype: 'text',
+        search_path_fixed: true,
+      },
     ],
-    'the connector may execute only the one narrow billing lookup SECURITY DEFINER function',
+    'the connector may execute only the two narrow billing lookup SECURITY DEFINER functions',
   );
 
-  // The narrow lookup works with no tenant set, and an unknown session returns nothing
-  // rather than rows or an error.
-  const lookup = await db.query<{ org_id: string | null }>(
+  // The narrow lookups work with no tenant set, and an unknown session or subscription
+  // returns nothing rather than rows or an error.
+  const lookup = await client.query<{ org_id: string | null }>(
     `SELECT public.billing_org_for_checkout_session($1) AS org_id`,
     [`cs_test_missing_${crypto.randomUUID()}`],
   );
   assert.equal(lookup.rows[0]?.org_id, null, 'the narrow lookup must return only an org id');
 
-  const views = await db.query<{ bad: number }>(
+  const subscriptionLookup = await client.query<{ org_id: string | null }>(
+    `SELECT public.billing_org_for_subscription($1) AS org_id`,
+    [`sub_test_missing_${crypto.randomUUID()}`],
+  );
+  assert.equal(
+    subscriptionLookup.rows[0]?.org_id,
+    null,
+    'the narrow subscription lookup must return only an org id',
+  );
+
+  const views = await client.query<{ bad: number }>(
     `SELECT count(*)::int AS bad
      FROM pg_class c
      JOIN pg_namespace n ON n.oid = c.relnamespace
@@ -329,11 +426,11 @@ test('Data matrix 1: the connector cannot skip RLS and every table is forced', a
   );
   assert.equal(views.rows[0]?.bad, 0, 'the connector can read a view or materialized view that bypasses RLS');
 
-  const migrations = await db.query<{ can_read: boolean }>(
+  const migrations = await client.query<{ can_read: boolean }>(
     `SELECT has_table_privilege('app_connector', 'public._migrations', 'SELECT') AS can_read`,
   );
   assert.equal(migrations.rows[0]?.can_read, false, 'the connector can read migration bookkeeping');
-});
+  }));
 
 // ---------------------------------------------------------------------------
 // Group 2: no company set means no rows, on a fresh connection.
@@ -514,8 +611,8 @@ test('Data matrix 4: another company\'s rows cannot be inserted, updated or dele
 test('Data matrix 5: every tool sees only its own company and not-found replies match', async () => {
   // Other-company identifiers, read directly so the tool calls below stay one company's.
   const identifiers = async (orgId: string): Promise<string[]> => {
-    const { rows } = await withTenant(db, orgId, () =>
-      db.query<{ value: string }>(
+    const rows = await withDirectTenant(orgId, async (client) => {
+      const result = await client.query<{ value: string }>(
         `SELECT customer_id::text AS value FROM public.customers WHERE org_id = $1
          UNION ALL SELECT email FROM public.customers WHERE org_id = $1
          UNION ALL SELECT name FROM public.customers WHERE org_id = $1
@@ -523,8 +620,9 @@ test('Data matrix 5: every tool sees only its own company and not-found replies 
          UNION ALL SELECT order_id::text FROM public.orders WHERE org_id = $1
          UNION ALL SELECT source_ref FROM public.orders WHERE org_id = $1`,
         [orgId],
-      ),
-    );
+      );
+      return result.rows;
+    });
     return [orgId, ...rows.map((row) => row.value)];
   };
 
@@ -576,25 +674,25 @@ test('Data matrix 5: every tool sees only its own company and not-found replies 
   });
   try {
     // Verify the created order is visible to Org 1 by querying directly
-    const foundInOrg1 = await withTenant(db, ORG_1, () =>
-      db.query<{ source_ref: string }>('SELECT source_ref FROM public.orders WHERE order_id = $1', [
+    const foundInOrg1 = await withDirectTenant(ORG_1, (client) =>
+      client.query<{ source_ref: string }>('SELECT source_ref FROM public.orders WHERE order_id = $1', [
         created.order_id,
       ]),
     );
     assert.equal(foundInOrg1.rows[0]?.source_ref, sourceRef, 'the new order is not visible to Org 1');
-    const leaked = await withTenant(db, ORG_2, () =>
-      db.query<{ n: number }>('SELECT count(*)::int AS n FROM public.orders WHERE order_id = $1', [
+    const leaked = await withDirectTenant(ORG_2, (client) =>
+      client.query<{ n: number }>('SELECT count(*)::int AS n FROM public.orders WHERE order_id = $1', [
         created.order_id,
       ]),
     );
     assert.equal(leaked.rows[0]?.n, 0, 'Org 2 can see the new order');
   } finally {
-    await withTenant(db, ORG_1, async () => {
-      await db.query('DELETE FROM public.order_items WHERE org_id = $1 AND order_id = $2', [
+    await withDirectTenant(ORG_1, async (client) => {
+      await client.query('DELETE FROM public.order_items WHERE org_id = $1 AND order_id = $2', [
         ORG_1,
         created.order_id,
       ]);
-      await db.query('DELETE FROM public.orders WHERE org_id = $1 AND order_id = $2', [
+      await client.query('DELETE FROM public.orders WHERE org_id = $1 AND order_id = $2', [
         ORG_1,
         created.order_id,
       ]);
@@ -605,8 +703,8 @@ test('Data matrix 5: every tool sees only its own company and not-found replies 
   // indistinguishable to an Org 1 caller (book lesson 19.10).
   const missingCustomer = '00000000-0000-4000-8000-000000000000';
   const missingProduct = '00000000-0000-4000-8000-000000000001';
-  const foreignIds = await withTenant(db, ORG_2, () =>
-    db.query<{ customer_id: string; product_id: string }>(
+  const foreignIds = await withDirectTenant(ORG_2, (client) =>
+    client.query<{ customer_id: string; product_id: string }>(
       `SELECT c.customer_id::text AS customer_id, p.product_id::text AS product_id
        FROM public.customers c
        CROSS JOIN (SELECT product_id FROM public.products WHERE org_id = $1 LIMIT 1) p
@@ -780,12 +878,12 @@ test('Data matrix: every business query runs inside forTenant with $1 = org_id',
       source_ref: `rls-audit-${crypto.randomUUID()}`,
       items: [{ product_id: productId, quantity: 1 }],
     });
-    await withTenant(db, ORG_1, async () => {
-      await db.query('DELETE FROM public.order_items WHERE org_id = $1 AND order_id = $2', [
+    await withDirectTenant(ORG_1, async (client) => {
+      await client.query('DELETE FROM public.order_items WHERE org_id = $1 AND order_id = $2', [
         ORG_1,
         created.order_id,
       ]);
-      await db.query('DELETE FROM public.orders WHERE org_id = $1 AND order_id = $2', [
+      await client.query('DELETE FROM public.orders WHERE org_id = $1 AND order_id = $2', [
         ORG_1,
         created.order_id,
       ]);

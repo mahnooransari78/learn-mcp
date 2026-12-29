@@ -1,7 +1,19 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { checkApprovalRights, checkStarterMembership, STARTER_REMOVED_REASON } from '../src/workflows/approval.js';
+import {
+  checkActiveSubscription,
+  checkApprovalRights,
+  checkStarterMembership,
+  STARTER_REMOVED_REASON,
+} from '../src/workflows/approval.js';
+import { SUBSCRIPTION_CANCELLED_REASON } from '../src/billing/subscription.js';
+import {
+  applyStripePlanChange,
+  applySubscriptionCancelled,
+  readCompanyPlan,
+  recordCheckoutSession,
+} from '../src/billing/store.js';
 import {
   createQueuedReport,
   getReport,
@@ -150,6 +162,65 @@ test('a starter removed mid-run stops the report and the task reads as cancelled
   assert.equal(task.error, undefined);
 
   // And the publish gate independently refuses, so a late approval cannot resurrect it.
+  assert.equal(await publishReport(ctx, { reportId, approvedBy: ADMIN_ID }), false);
+});
+
+test('a cancelled subscription stops a queued report at its next run-time check', async () => {
+  const reportId = randomUUID();
+  await createQueuedReport(ctx, { reportId, userId: STARTER_ID, year: 2024 });
+
+  // The company upgraded and then cancelled while the report was queued. The cancellation
+  // is recorded by the same store code the signed Stripe webhook calls.
+  const sessionId = `cs_test_${randomUUID().replace(/-/g, '')}`;
+  const subscriptionId = `sub_test_${randomUUID().replace(/-/g, '')}`;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  await recordCheckoutSession(ctx, { sessionId, planId: 'growth', createdBy: ADMIN_ID });
+  const upgraded = await applyStripePlanChange(ctx, {
+    eventId: `evt_test_${randomUUID().replace(/-/g, '')}`,
+    eventType: 'checkout.session.completed',
+    eventCreated: nowSeconds - 10,
+    checkoutSessionId: sessionId,
+    stripeCustomerId: 'cus_test_report_cancel',
+    stripeSubscriptionId: subscriptionId,
+  });
+  assert.equal(upgraded.status, 'applied');
+
+  const cancelled = await applySubscriptionCancelled(ctx, {
+    eventId: `evt_test_${randomUUID().replace(/-/g, '')}`,
+    eventType: 'customer.subscription.deleted',
+    eventCreated: nowSeconds - 5,
+    stripeSubscriptionId: subscriptionId,
+  });
+  assert.equal(cancelled.status, 'applied');
+  assert.equal(cancelled.status === 'applied' ? cancelled.planId : null, 'starter');
+
+  const plan = await readCompanyPlan(ctx);
+  assert.equal(plan.planId, 'starter');
+  assert.equal(plan.subscriptionStatus, 'cancelled');
+
+  // The next run-time check inside the report steps refuses the run.
+  const decision = await checkActiveSubscription(ctx);
+  assert.equal(decision.allowed, false);
+  const reason = decision.allowed === false ? decision.reason : '';
+  assert.equal(reason, SUBSCRIPTION_CANCELLED_REASON);
+
+  await markReportStopped(ctx, {
+    reportId,
+    userId: STARTER_ID,
+    year: 2024,
+    status: 'refused',
+    reason,
+  });
+  const row = await getReport(ctx, { reportId, userId: STARTER_ID });
+  assert.equal(row?.status, 'refused');
+  assert.equal(row?.reason, SUBSCRIPTION_CANCELLED_REASON);
+
+  const task = workflowToTaskStatus(row!.status, 'errored', row!.reason);
+  assert.equal(task.status, 'cancelled');
+  assert.equal(task.statusMessage, SUBSCRIPTION_CANCELLED_REASON);
+  assert.equal(task.error, undefined);
+
+  // A late approval cannot publish a report stopped by cancellation.
   assert.equal(await publishReport(ctx, { reportId, approvedBy: ADMIN_ID }), false);
 });
 

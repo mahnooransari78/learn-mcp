@@ -12,13 +12,21 @@ policy and terms of service, the reviewer test-account plan, the screenshots and
 directory needs, the implemented ChatGPT-listing setting required by OpenAI's commerce rules (§5.1), and
 the list of what is still missing before either submission can go out.
 
-> **Status snapshot (2026-12-29).** The Step 20 code and billing tests pass locally, and the
-> standard-profile Worker is deployed at
+> **Status snapshot (2026-12-29).** The Step 20 code and billing tests pass locally, including the
+> full `test/rls-matrix.test.ts` tenant-isolation matrix (6/6), and the standard-profile Worker is
+> deployed at
 > `https://learn-mcp-step-20.learn-mcp-steps.workers.dev/mcp` (see `NOTES.md`). Server-side OAuth,
 > `get_my_plan`, the 2,000-call Starter limit refusal, a Stripe test-mode Checkout for Growth and
 > the signed-webhook plan change were verified live, as were the per-minute quota-ordering fix
 > (per-minute read/AI/write refusals spend no monthly quota), the upgrade-page CSRF double-submit
 > token fix and the CSP `form-action` fix that lets the upgrade form redirect to Stripe Checkout.
+> The monthly counter serializes concurrent calls (20 at once cannot pass the limit), and a signed
+> `customer.subscription.deleted` webhook returns the company to Starter, marks the plan cancelled
+> and stops queued reports/imports at their next run-time check. The live Stripe test-mode webhook
+> endpoint subscribes to `customer.subscription.deleted`; cancelling the Stockroom Limit Demo test
+> subscription delivered the event to `/stripe/webhook` (Worker returned 200), updated
+> `company_plans` to Starter/cancelled and made `get_my_plan` report Starter. Mid-cycle
+> `customer.subscription.updated` changes, failed payments and refunds are not handled yet.
 > Manual custom-connector walkthroughs of the standard deployment in Claude and ChatGPT passed on
 > 2026-12-29, including limit reached, upgrade and `get_my_plan`. Screenshots are saved in
 > `claude.png/` and `ChatGPT.png/`; remaining listing assets and the separate ChatGPT-listing
@@ -262,8 +270,9 @@ Payment is processed by Stripe under Stripe's terms; we do not receive full card
 change takes effect only after Stripe confirms payment and our server processes the signed webhook;
 the order page or chat message saying "checkout started" is not a confirmation of payment. You can
 cancel a subscription through the process we provide or by contacting [support@yourdomain];
-cancellation stops future renewals but does not automatically refund fees already paid, except
-where required by law. We may change plan features, limits or prices with notice; changes apply to
+cancellation stops future renewals, returns the company to the default Starter plan and stops
+queued reports or imports at their next run-time check, but does not automatically refund fees
+already paid, except where required by law. We may change plan features, limits or prices with notice; changes apply to
 the next billing period. Late, failed or reversed payments may lead to suspension or downgrade.
 From time to time the Service may be offered through third-party directories such as ChatGPT;
 purchases and plan changes may not be available inside that directory, and are handled only through
@@ -371,7 +380,9 @@ put them in `plugin.json`, or paste them into the repo or a public issue.
 > orders, with monthly usage pre-seeded to 1,999 / 2,000 calls; manual test on 2026-12-29: the demo
 > company went from 1,999 to 2,000 / 2,000 (Starter, 0 remaining, limit reached). Limit reached,
 > upgrade and `get_my_plan` passed in Claude and ChatGPT on 2026-12-29 without changing the Growth
-> company. A
+> company. The demo company was then upgraded in test mode and its subscription cancelled; the
+> signed `customer.subscription.deleted` webhook returned it to Starter (`subscription_status=cancelled`)
+> and `get_my_plan` reported Starter. A
 > 140-call live check confirmed the 120/minute read limit refuses 22 calls without spending monthly
 > quota. The upgrade page now uses a double-submit CSRF token/cookie (accepting external origins such
 > as Claude) and its CSP allows `form-action` to Stripe Checkout. A dedicated reviewer setup and the
@@ -874,10 +885,13 @@ between this pack and an actual directory submission.
 ### Before accepting real customers (not required for directory listing, recommended)
 
 - [ ] Move Stripe from test mode to live mode when ready to charge real customers (or state clearly
-      in review instructions that test mode is used for the bootcamp), and handle the full
-      subscription lifecycle in the webhook (`customer.subscription.updated`/`deleted`, failed
-      payments) if terms promise cancellations or downgrades; currently only completed Checkout
-      events change the stored plan.
+      in review instructions that test mode is used for the bootcamp), and handle the rest of the
+      subscription lifecycle in the webhook if terms promise them. Completed Checkout events change
+      the stored plan, and `customer.subscription.deleted` now returns the company to Starter,
+      records `subscription_status = 'cancelled'`, and stops queued reports/imports at their next
+      run-time check. Still not handled: `customer.subscription.updated` (mid-cycle plan changes,
+      past-due/unpaid), failed payments and refunds. Add `customer.subscription.deleted` to the
+      Stripe webhook endpoint's subscribed events.
 - [ ] Add automated data retention/deletion jobs and a data export/deletion runbook to match the
       privacy policy's retention and rights commitments.
 - [ ] Review the final privacy policy and terms with qualified counsel; fill every bracketed

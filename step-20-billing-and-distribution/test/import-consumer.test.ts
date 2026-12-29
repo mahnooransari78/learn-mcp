@@ -466,6 +466,55 @@ test('refuses an import when the starter was demoted from admin', async () => {
   }
 });
 
+test('refuses and stops a queued import when the subscription is cancelled', async () => {
+  const fixture = await makeFixture();
+  try {
+    const importId = randomUUID();
+    const orders = [
+      orderAt(fixture, 'cancelled', 2, [{ productName: fixture.product, quantity: 1 }]),
+    ];
+    await createImport(fixture.ctx, {
+      importId,
+      userId: 'user_import_test',
+      totalRows: 1,
+      totalOrders: 1,
+      orders,
+    });
+
+    // The import was queued, then the company's subscription was cancelled before the
+    // batch ran. The stored plan row is cancelled, as the signed webhook would record it.
+    await withTenant(fixture.orgId, async () => {
+      await db.query(
+        `INSERT INTO public.company_plans
+           (org_id, plan_id, plan_applied_at, last_event_id, stripe_subscription_id,
+            subscription_status, subscription_cancelled_at)
+         VALUES ($1, 'starter', NOW(), $2, $3, 'cancelled', NOW())`,
+        [
+          fixture.orgId,
+          `evt_test_${randomUUID().replace(/-/g, '')}`,
+          `sub_test_${randomUUID().replace(/-/g, '')}`,
+        ],
+      );
+    });
+
+    const { batch, captured } = fakeQueueBatch([
+      messageFor(fixture.orgId, importId, orders),
+    ]);
+    await handleOrderImportsQueue(batch, queueDeps('admin'));
+
+    assert.equal(captured[0].ack, 1);
+    assert.equal(captured[0].retry, 0);
+
+    const state = await readImportState(fixture.orgId, importId);
+    assert.equal(state.status, 'refused');
+    assert.match(state.reason ?? '', /subscription was cancelled/);
+    assert.deepEqual(state.rows.map((row) => row.status), ['failed']);
+    assert.equal(state.orderCount, 0);
+  } finally {
+    await dropFixture(fixture);
+  }
+});
+
 test('refuseOrderImport only changes the import of the named user', async () => {
   const fixture = await makeFixture();
   try {

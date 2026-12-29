@@ -11,6 +11,9 @@
 // re-checks right before publishing and refuses if either person has lost the right.
 
 import * as z from "zod/v4";
+import { readCompanyPlan } from "../billing/store";
+import { isSubscriptionCancelled, SUBSCRIPTION_CANCELLED_REASON } from "../billing/subscription";
+import type { TenantContext } from "../db/tenant";
 import type { Directory } from "../tenant";
 import { SAFE_ID } from "./params";
 
@@ -38,6 +41,20 @@ export const CONFIRM_WINDOW = "1 day";
 // store could not recognise the case, so every gate writes this one.
 export const STARTER_REMOVED_REASON =
   "The person who started this report is no longer a member of this company, so the run was stopped.";
+
+// Run-time subscription gate. A Stripe customer.subscription.deleted webhook can land while
+// a report is queued, reading pages or waiting for approval; the stored plan row is then
+// marked cancelled. The Workflow re-reads it inside the same step as each consequential
+// action so the report cannot finish on a plan the company no longer has. Like the removed
+// starter, this is a refusal (status 'refused') with one exact shared reason, mapped to a
+// cancelled task by src/tasks/store.ts.
+export async function checkActiveSubscription(ctx: TenantContext): Promise<RightsDecision> {
+  const plan = await readCompanyPlan(ctx);
+  if (isSubscriptionCancelled(plan)) {
+    return { allowed: false, reason: SUBSCRIPTION_CANCELLED_REASON };
+  }
+  return { allowed: true };
+}
 
 // The tool builds this payload from the verified token, never from tool input. The Workflow
 // validates it again because events can also be sent through the Wrangler CLI, and only a

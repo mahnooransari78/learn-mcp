@@ -12,6 +12,7 @@ import { DEFAULT_PLAN_ID, type PlanId } from "./plans";
 // forTenant transaction for that company before reading or writing anything else.
 
 const SESSION_ID_PATTERN = /^cs_[A-Za-z0-9_]{4,252}$/;
+const SUBSCRIPTION_ID_PATTERN = /^sub_[A-Za-z0-9_]{4,252}$/;
 const EVENT_ID_PATTERN = /^evt_[A-Za-z0-9_]{4,124}$/;
 
 export interface CheckoutSessionRecord {
@@ -24,6 +25,13 @@ export interface CheckoutSessionRecord {
 function assertSessionId(value: string): string {
   if (!SESSION_ID_PATTERN.test(value)) {
     throw new Error("Invalid Stripe Checkout session ID.");
+  }
+  return value;
+}
+
+function assertSubscriptionId(value: string): string {
+  if (!SUBSCRIPTION_ID_PATTERN.test(value)) {
+    throw new Error("Invalid Stripe subscription ID.");
   }
   return value;
 }
@@ -74,6 +82,26 @@ export async function findCompanyForCheckoutSession(
   }
 }
 
+// The narrow lookup the cancellation webhook uses with no tenant set. Only the database
+// function's return value (the company ID, or null for an unknown subscription) crosses.
+export async function findCompanyForSubscription(
+  connectionString: string,
+  subscriptionId: string,
+): Promise<string | null> {
+  const safeSubscriptionId = assertSubscriptionId(subscriptionId);
+  const client = new Client({ connectionString });
+  await client.connect();
+  try {
+    const { rows } = await client.query<{ org_id: string | null }>(
+      `SELECT public.billing_org_for_subscription($1) AS org_id`,
+      [safeSubscriptionId],
+    );
+    return rows[0]?.org_id ?? null;
+  } finally {
+    await client.end().catch(() => undefined);
+  }
+}
+
 export interface StripePlanChange {
   eventId: string;
   eventType: string;
@@ -85,11 +113,21 @@ export interface StripePlanChange {
   stripeSubscriptionId: string | null;
 }
 
+export interface StripeSubscriptionCancellation {
+  eventId: string;
+  eventType: string;
+  // Stripe event.created, in Unix seconds. Compared with plan_applied_at so an older event
+  // delivered late cannot undo a newer plan change.
+  eventCreated: number;
+  stripeSubscriptionId: string;
+}
+
 export type PlanChangeOutcome =
   | { status: "applied"; planId: PlanId }
   | { status: "duplicate" }
   | { status: "stale" }
-  | { status: "unknown_session" };
+  | { status: "unknown_session" }
+  | { status: "unknown_subscription" };
 
 // Apply one verified Stripe checkout event for a company, exactly once and only if it is
 // not older than the plan change already applied. The event ID insert, the plan update
@@ -144,6 +182,8 @@ export async function applyStripePlanChange(
          last_event_id = EXCLUDED.last_event_id,
          stripe_customer_id = COALESCE(EXCLUDED.stripe_customer_id, public.company_plans.stripe_customer_id),
          stripe_subscription_id = COALESCE(EXCLUDED.stripe_subscription_id, public.company_plans.stripe_subscription_id),
+         subscription_status = 'active',
+         subscription_cancelled_at = NULL,
          updated_at = NOW()
        WHERE public.company_plans.plan_applied_at IS NULL
           OR EXCLUDED.plan_applied_at >= public.company_plans.plan_applied_at
@@ -175,12 +215,79 @@ export async function applyStripePlanChange(
   });
 }
 
+// Apply one verified customer.subscription.deleted event for a company, exactly once and
+// only if it is not older than the plan change already applied. The company comes from the
+// stored stripe_subscription_id (found through the narrow lookup), never from metadata.
+// The plan returns to the default Starter plan and subscription_status becomes 'cancelled'
+// so queued reports and imports stop at their next run-time check. A later Checkout event
+// (a resubscription) sets the status back to 'active'.
+export async function applySubscriptionCancelled(
+  ctx: TenantContext,
+  change: StripeSubscriptionCancellation,
+): Promise<PlanChangeOutcome> {
+  const eventId = assertEventId(change.eventId);
+  const subscriptionId = assertSubscriptionId(change.stripeSubscriptionId);
+  if (!Number.isSafeInteger(change.eventCreated) || change.eventCreated <= 0) {
+    throw new Error("Invalid Stripe event timestamp.");
+  }
+
+  return forTenant(ctx, async (client) => {
+    const current = await client.query<{ stripe_subscription_id: string | null }>(
+      `SELECT stripe_subscription_id
+       FROM public.company_plans
+       WHERE org_id = $1 AND stripe_subscription_id = $2
+       LIMIT 1`,
+      [ctx.orgId, subscriptionId],
+    );
+    if (current.rowCount === 0) {
+      return { status: "unknown_subscription" };
+    }
+
+    const recorded = await client.query<{ event_id: string }>(
+      `INSERT INTO public.stripe_events (event_id, org_id, event_type, event_created)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (event_id) DO NOTHING
+       RETURNING event_id`,
+      [eventId, ctx.orgId, change.eventType.slice(0, 128), change.eventCreated],
+    );
+    if (recorded.rowCount === 0) {
+      return { status: "duplicate" };
+    }
+
+    // The WHERE clause is the ordering guard: a cancellation older than the applied plan
+    // change updates nothing and returns no row.
+    const cancelled = await client.query<{ plan_id: PlanId }>(
+      `UPDATE public.company_plans
+       SET plan_id = $3,
+           subscription_status = 'cancelled',
+           subscription_cancelled_at = to_timestamp($4::double precision),
+           plan_applied_at = to_timestamp($4::double precision),
+           last_event_id = $5,
+           updated_at = NOW()
+       WHERE org_id = $1
+         AND stripe_subscription_id = $2
+         AND (plan_applied_at IS NULL
+              OR to_timestamp($4::double precision) >= plan_applied_at)
+       RETURNING plan_id`,
+      [ctx.orgId, subscriptionId, DEFAULT_PLAN_ID, change.eventCreated, eventId],
+    );
+    const appliedPlan = cancelled.rows[0]?.plan_id;
+    if (!appliedPlan) {
+      return { status: "stale" };
+    }
+
+    return { status: "applied", planId: appliedPlan };
+  });
+}
+
 export interface CompanyPlan {
   planId: PlanId;
   appliedAt: Date | null;
   lastEventId: string | null;
   stripeCustomerId: string | null;
   stripeSubscriptionId: string | null;
+  subscriptionStatus: "active" | "cancelled";
+  subscriptionCancelledAt: Date | null;
 }
 
 // Read the company's plan. A company with no row yet is on the default Starter plan.
@@ -192,8 +299,11 @@ export async function readCompanyPlan(ctx: TenantContext): Promise<CompanyPlan> 
       last_event_id: string | null;
       stripe_customer_id: string | null;
       stripe_subscription_id: string | null;
+      subscription_status: "active" | "cancelled";
+      subscription_cancelled_at: Date | null;
     }>(
-      `SELECT plan_id, plan_applied_at, last_event_id, stripe_customer_id, stripe_subscription_id
+      `SELECT plan_id, plan_applied_at, last_event_id, stripe_customer_id,
+              stripe_subscription_id, subscription_status, subscription_cancelled_at
        FROM public.company_plans
        WHERE org_id = $1
        LIMIT 1`,
@@ -207,6 +317,8 @@ export async function readCompanyPlan(ctx: TenantContext): Promise<CompanyPlan> 
         lastEventId: null,
         stripeCustomerId: null,
         stripeSubscriptionId: null,
+        subscriptionStatus: "active",
+        subscriptionCancelledAt: null,
       };
     }
     return {
@@ -215,6 +327,8 @@ export async function readCompanyPlan(ctx: TenantContext): Promise<CompanyPlan> 
       lastEventId: row.last_event_id,
       stripeCustomerId: row.stripe_customer_id,
       stripeSubscriptionId: row.stripe_subscription_id,
+      subscriptionStatus: row.subscription_status,
+      subscriptionCancelledAt: row.subscription_cancelled_at,
     };
   });
 }

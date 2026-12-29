@@ -61,6 +61,12 @@ export type LimitResult =
 export type WriteLimitResult = LimitResult;
 
 export class UserState extends DurableObject<Env> {
+  // Serializes the monthly counter's read-decide-write inside this object instance. Two
+  // concurrent calls can both read the same count before either writes, so each call waits
+  // for the previous one to finish. Eviction resets the chain and any in-flight call dies
+  // with the instance, so storage remains the source of truth.
+  private monthlyGate: Promise<void> = Promise.resolve();
+
   // Reads the user's current draft, or null when they have not started one. An expired
   // draft is deleted here as well as by the alarm: if scheduling the alarm ever failed,
   // the 24-hour rule still holds on the next read instead of serving a stale draft forever.
@@ -175,10 +181,35 @@ export class UserState extends DurableObject<Env> {
   // Counts one tool call against the company's monthly allowance. The caller uses an
   // object named org:<orgId>, so every user in the same company shares this counter.
   // The month is stored with the count, so a new UTC month starts from zero without a
-  // scheduled job. The object is single-threaded, so concurrent calls cannot overshoot.
+  // scheduled job. Concurrent calls are queued one at a time so twenty simultaneous tool
+  // calls cannot all read the same count and overshoot the limit.
   async consumeMonthlyToolCall(
     limit: number,
     nowMs: number = Date.now(),
+  ): Promise<{
+    allowed: boolean;
+    used: number;
+    remaining: number;
+    limit: number;
+    period: string;
+    resetAt: number;
+  }> {
+    const previous = this.monthlyGate;
+    let release!: () => void;
+    this.monthlyGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await this.consumeMonthly(limit, nowMs);
+    } finally {
+      release();
+    }
+  }
+
+  private async consumeMonthly(
+    limit: number,
+    nowMs: number,
   ): Promise<{
     allowed: boolean;
     used: number;
