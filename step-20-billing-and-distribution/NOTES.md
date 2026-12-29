@@ -87,7 +87,3 @@ Live `/mcp` URL: https://learn-mcp-step-20.learn-mcp-steps.workers.dev/mcp
   - Build the OpenAI plugin ZIP (`plugin.json`, `mcp.json`, icons), add the domain-verification route, complete OpenAI identity verification, enter reviewer credentials in the dashboard, and test all 5 positive + 3 negative cases.
 - Optional: add the remaining `/billing/upgrade` admin-redirect test and the at-limit `start_plan_checkout` exemption test; CSRF/CSP, missing/mismatched token, signed-out 401, member 403 and wrong-company 403 are covered in `test/billing-upgrade.worker.test.ts`.
 - Committed, tagged `step-20-done` and pushed to the fork; still submit the form once.
-
-### Next step
-1. Deploy and verify the separate `LISTING_SURFACE=chatgpt` deployment and complete the remaining submission assets in `DISTRIBUTION.md` §6 (legal/docs/support pages, icons, Claude carousel screenshots and OpenAI demo video, reviewer account with seeded data/limit demo, OpenAI plugin ZIP and domain challenge).
-2. Commit, tag `step-20-done`, push to the fork and submit the bootcamp work.
