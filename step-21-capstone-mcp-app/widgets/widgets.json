@@ -1,0 +1,18 @@
+{
+  "stock-table": {
+    "title": "Stock table",
+    "description": "A searchable, filterable and paged table of the company's products with supplier, on-hand quantity, reorder point and stock status (ok, low or out), including an inactive marker. Use when the user asks what is low on stock or wants to see a supplier's products; use reorder-form to create purchase orders for low-stock items, purchase-order-card to inspect one order, and kpi-dashboard for the headline overview."
+  },
+  "reorder-form": {
+    "title": "Reorder form",
+    "description": "Suggested reorder lines grouped by supplier with lead time, payment terms, editable quantities and an estimated total; creates one draft purchase order per supplier through create_purchase_order with its confirmation step. Use when the user asks what to reorder or wants to order more of a product; use stock-table to browse stock levels and purchase-order-card to inspect an existing order."
+  },
+  "purchase-order-card": {
+    "title": "Purchase order card",
+    "description": "One purchase order with its number, supplier, status, line items, quantities, unit costs, total, requester and approver, expected delivery date, and the status and reminder timeline, plus status- and role-appropriate actions to submit, approve, receive or cancel. Use when the user asks to show a purchase order or where an order is; use reorder-form to create a new order and kpi-dashboard for overall counts."
+  },
+  "kpi-dashboard": {
+    "title": "Inventory dashboard",
+    "description": "The company's inventory overview: inventory value, low-stock count, pending approvals, open purchase orders, overdue deliveries, active products, suppliers and weekly trend charts. Use when the user asks how inventory is doing or wants the stock overview; use stock-table for individual products and purchase-order-card for a single order."
+  }
+}

@@ -1,0 +1,30 @@
+# Copy this file to .dev.vars for local development. .dev.vars is ignored by git.
+# Never put real values in this example file.
+#
+# Staging and production do not read .dev.vars. Their secrets live in the CI/CD
+# environment secrets for each GitHub Environment (see .github/workflows/ci.yml), and
+# the local pre-deploy check reads the mode's Neon host from .dev.vars.staging or
+# .dev.vars.production when present (both ignored by git).
+
+# Local development uses the step-21 Neon branch, never production.
+# Business data is reached through Hyperdrive in production, using the least-privilege
+# app_connector role (no BYPASSRLS). The owner role runs migrations only.
+
+# Step-21 Neon branch (owner: migrations only; connector: Worker/tests).
+DATABASE_URL=postgresql://neondb_owner:password@step-21-host.neon.tech/neondb?sslmode=require
+APP_DATABASE_URL=postgresql://app_connector:password@step-21-host.neon.tech/neondb?sslmode=require
+
+# Use a long random string. Generate one with: openssl rand -base64 48
+# Step 21 has its own auth D1 database, so its value does not have to match an earlier step.
+# Use a different value for staging and production (set in CI secrets).
+BETTER_AUTH_SECRET=replace-with-a-long-random-string
+
+# Signs the sealed confirmation state for destructive tools. At least
+# 32 random characters; a different value from BETTER_AUTH_SECRET, so rotating one does not
+# affect the other. Generate one with:  openssl rand -base64 48
+# When it is missing or short, every destructive tool refuses to run.
+MCP_CONFIRMATION_SECRET=replace-with-another-long-random-string
+
+# The origin of the Worker, with no path and no trailing slash.
+# Local: http://localhost:8787. Deployed: https://learn-mcp-step-21.learn-mcp-step21.workers.dev
+BETTER_AUTH_URL=http://localhost:8787

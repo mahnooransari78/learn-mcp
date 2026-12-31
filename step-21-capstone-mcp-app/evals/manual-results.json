@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 2,
+  "updatedAt": "2026-12-31T09:26:12.558Z",
+  "cases": {
+    "company-context": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_my_companies",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "stock-low": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_stock_levels",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_stock_levels",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      }
+    },
+    "product-detail": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "search_products, get_product",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "reorder-suggestions": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "suggest_reorder",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "suggest_reorder",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      }
+    },
+    "po-card": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_purchase_orders, get_purchase_order",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "list_purchase_orders, get_purchase_order",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      }
+    },
+    "create-po": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "create_purchase_order",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "submit-po": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "submit_purchase_order",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "receive-po": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_purchase_orders, receive_purchase_order",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "import-stock-count": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "start_stock_import",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "import-status": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "none this turn (get_import_status called in prior turn)",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "remove-member-denied": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "remove_member",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "inventory-kpis": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_inventory_kpis",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "get_inventory_kpis",
+        "widgetOutcome": "rendered",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T09:26:12.558Z"
+      }
+    },
+    "company-settings": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "get_company_settings",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "update-settings": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "update_company_settings",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "members-list": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_company_members",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "invite-member": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "invite_member",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "audit-log": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_audit_log",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "create-supplier": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "create_supplier",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "update-supplier": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "update_supplier",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "create-product": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "create_product",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "update-product": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "update_product",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "update-reorder-rules": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "update_reorder_rules",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "adjust-stock": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "adjust_stock",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "approve-po": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "list_purchase_orders, get_purchase_order, approve_purchase_order",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    },
+    "cancel-po": {
+      "claude": {
+        "status": "pass",
+        "observedTool": "cancel_purchase_order",
+        "widgetOutcome": "none",
+        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      },
+      "desktop": {
+        "status": "not_run",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "",
+        "updatedAt": null
+      },
+      "chatgpt": {
+        "status": "pass",
+        "observedTool": "",
+        "widgetOutcome": "not_checked",
+        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T08:36:42.582Z"
+      }
+    }
+  }
+}

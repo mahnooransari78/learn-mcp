@@ -1,0 +1,119 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	// Each step deploys as its own Worker so earlier steps stay live while they are graded.
+	"name": "learn-mcp-step-21",
+	"main": "src/index.ts",
+	// The day this step was created. No "nodejs_compat" flag: Node.js compatibility
+	// is on by default for compatibility dates from 2026-08-04.
+	"compatibility_date": "2026-12-28",
+	// Auth data only. Step 21 (Stockroom Inventory) has its own D1 auth database, separate
+	// from earlier steps and from the staging and production modes.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "learn-mcp-step-21-auth-dev",
+			"database_id": "2381fc1f-9136-4a29-a1d8-6c71003613c3",
+			"migrations_dir": "migrations"
+		}
+	],
+	// Business data lives on the new step-21 Neon branch. Production and local dev reach it
+	// through Hyperdrive using the least-privilege app_connector role. Query caching is
+	// disabled: the cache key would not include the per-transaction tenant setting
+	// (book lesson 19.9). The id below is that Hyperdrive config, so a deploy reaches this
+	// step's branch, never an earlier step's. IDs are public; connection strings are stored
+	// by Cloudflare, not in this file.
+	"hyperdrive": [
+		{
+			"binding": "HYPERDRIVE",
+			"id": "b979588b4aa54282920bb2681064099b"
+		}
+	],
+	// Durable purchase-order jobs: each order submitted for approval gets one Workflow
+	// instance (deterministic id) that waits for a manager's approval event, marks the order
+	// sent, then waits for delivery in two-day reminder cycles for up to 14 days. The class
+	// is exported from src/index.ts and bound here as env.PO_APPROVAL.
+	"workflows": [
+		{
+			"name": "po-approval-step-21",
+			"binding": "PO_APPROVAL",
+			"class_name": "PurchaseOrderApprovalWorkflow"
+		}
+	],
+	// Per-user tool rate limits. The Workers Rate Limiting binding counts requests per
+	// Cloudflare location and is approximate. READ_LIMIT allows 120 read calls/minute and
+	// WRITE_LIMIT allows 20 write calls/minute, keyed by the verified company and user.
+	// Each environment (config/environments.ts) and each bucket has its own namespace_id,
+	// so counters never cross environments or read/write budgets.
+	"ratelimits": [
+		{
+			"name": "READ_LIMIT",
+			"namespace_id": "210001",
+			"simple": {
+				"limit": 120,
+				"period": 60
+			}
+		},
+		{
+			"name": "WRITE_LIMIT",
+			"namespace_id": "210002",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		}
+	],
+	// CSV stock imports: start_stock_import records the import and queues row chunks (up to
+	// 50 rows) on STOCK_IMPORTS; this same Worker consumes them. After max_retries the
+	// message goes to the dead-letter queue for inspection. The DLQ has no consumer.
+	"queues": {
+		"producers": [
+			{
+				"binding": "STOCK_IMPORTS",
+				"queue": "stock-imports-step-21"
+			}
+		],
+		"consumers": [
+			{
+				"queue": "stock-imports-step-21",
+				"max_batch_size": 5,
+				"max_batch_timeout": 10,
+				"max_retries": 5,
+				"retry_delay": 60,
+				"dead_letter_queue": "stock-imports-step-21-dlq"
+			}
+		]
+	},
+	"vars": {
+		// Better Auth builds OAuth callback URLs and checks Origin headers against this
+		// origin. Locally .dev.vars overrides it with http://localhost:8787.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-21.learn-mcp-step21.workers.dev"
+	},
+	// Workers Logs and traces (step 17, prompt 5). One JSON object per tool call is written
+	// with console.info and indexed by field, so the dashboard can answer "which tool failed
+	// for which company" without reading a formatted string. Invocation logs stay on so a
+	// request that logs nothing can still be seen. Sampling is 1 while learning: keep every
+	// event, and raise the interval only when the bill or the noise matters.
+	"observability": {
+		"enabled": true,
+		"head_sampling_rate": 1,
+		// OAuth callbacks carry a code and a state in the query string. Invocation logs
+		// already redact credential-looking query names, but the code is not one of them,
+		// so drop the whole query string rather than rely on a heuristic.
+		"redact_query_string": true,
+		"logs": {
+			"invocation_logs": true,
+			"persist": true
+		},
+		"traces": {
+			"enabled": true,
+			"persist": true
+		}
+	}
+	// Secrets (never put these here): BETTER_AUTH_SECRET and MCP_CONFIRMATION_SECRET.
+	// Locally they come from .dev.vars; deployed, from `cf workers secrets update` or
+	// `cf deploy --secrets-file` (see cloudflare.config.ts).
+	// wrangler.jsonc drives local `wrangler dev` and Vitest; `cf` deploys from
+	// cloudflare.config.ts, whose development mode mirrors these same resources.
+	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
+	// points HYPERDRIVE at APP_DATABASE_URL from .dev.vars.
+}
