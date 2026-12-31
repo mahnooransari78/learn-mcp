@@ -1,8 +1,10 @@
 # Release verification record: Stockroom Inventory (Step 21)
 
-**Record status: DRAFT — no release candidate `C` has been committed, staging/production are
-not deployed, and no check below is recorded as `PASS` for a candidate commit. This file is
-not a completed verification and does not approve production.**
+**Record status: DRAFT — candidate commit `C` (`d1ecbfffd8ff43463c688d53030a00f72f0fb892`) is
+committed, staging and production are deployed from `C` via workflow run `53003683654`, and the
+automated CI checks below passed at `C`. Manual exact-candidate client pass, oracle comparison,
+rollback drill, post-release observation and reviewer sign-off are still open; this file is not
+a completed release verification and does not claim reviewer approval.**
 
 This record follows the check definitions, status vocabulary and `C`/`D` convention in
 [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md). Use these result
@@ -30,17 +32,17 @@ requirement; never substitutes for a required replacement gate).
 
 | Field | Value |
 | --- | --- |
-| Verified candidate commit (`C`, full 40-char SHA) | pending — working tree uncommitted |
-| Evidence/release-metadata commit (`D`, full 40-char SHA) | pending |
+| Verified candidate commit (`C`, full 40-char SHA) | `d1ecbfffd8ff43463c688d53030a00f72f0fb892` |
+| Evidence/release-metadata commit (`D`, full 40-char SHA) | pending (documentation update after `C`) |
 | Release version | `0.2.0` |
 | Release tag (annotated, points to `D`) | not created |
-| Bootcamp submission tag (`step-21-done`) target | not created |
-| Staging URL | `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp` (configured; not deployed) |
-| Staging Cloudflare Worker version ID | not available (not deployed) |
-| Staging deployment / CI run reference | none for step 21 |
-| Production URL | `https://learn-mcp-step-21-production.learn-mcp-step21.workers.dev/mcp` (configured; not deployed) |
-| Production Worker / version ID | not deployed |
-| Verified by | not recorded |
+| Bootcamp submission tag (`step-21-done`) target | `d1ecbfffd8ff43463c688d53030a00f72f0fb892` (exists locally and on `origin`; add a versioned tag after documentation commits per `SUBMITTING.md`) |
+| Staging URL | `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp` (deployed by run `53003683654`) |
+| Staging Cloudflare Worker version ID | `2540e17c-d212-4294-b219-1335d42df87b` (deployed 2026-12-31T16:57:33Z) |
+| Staging deployment / CI run reference | [run `53003683654`](https://github.com/mahnooransari78/learn-mcp/actions/runs/53003683654) — `Deploy step 21 staging` and `Step 21 staging evaluation gate (deterministic)` succeeded at `C` |
+| Production URL | `https://learn-mcp-step-21-production.learn-mcp-step21.workers.dev/mcp` (deployed) |
+| Production Worker / version ID | `learn-mcp-step-21-production` / `454e1518-e63c-49b2-a59d-e034cad05713` (deployed 2026-12-31T17:05:58Z) |
+| Verified by | CI run `53003683654` for `C`; production URL smoke checks (HTTP 401 `/mcp`, HTTP 200 OAuth discovery); manual client evidence is learner-recorded but not tied to `C` |
 | Reviewed by | not recorded |
 
 ### 2.1 Provisioning status (no secrets or connection strings recorded)
@@ -56,18 +58,31 @@ no resources in earlier steps were changed.
   `learn-mcp-step-21-auth-production` (`38db05d2-53bc-4465-92dc-c3ccca2feec4`) provisioned
   in the second account; Better Auth migration `migrations/0001_better_auth.sql` was
   applied to all three and the Better Auth tables were verified.
-- **Neon (business data):** unchanged from the earlier provisioning. Staging project
-  `fragrant-math-67799100` branch `step-21-staging` (host
-  `ep-weathered-hill-bon2br4q-pooler.c-11.us-east-2.aws.neon.tech`); production project
-  `tiny-river-79786646` branch `step-21-production` (host
-  `ep-jolly-bonus-bo2vuar1-pooler.c-11.us-east-2.aws.neon.tech`). Migrations `0001`-`0004`
-  applied earlier and `scripts/setup-connector-role.ts` least-privilege checks passed; the
-  Worker uses role `app_connector` (no `BYPASSRLS`). No Neon migrations were rerun during
-  the account move.
-- **Queues:** six queues provisioned in the second account: `stock-imports-step-21`,
-  `-staging`, `-production` and each `-dlq`. Workflows are defined per mode in
-  `config/environments.ts` and deploy with each Worker. No Workers or Workflows have been
-  deployed yet.
+- **Neon (business data):** staging project `fragrant-math-67799100` branch
+  `step-21-staging` (host `ep-weathered-hill-bon2br4q-pooler.c-11.us-east-2.aws.neon.tech`);
+  production project `tiny-river-79786646` branch `step-21-production` (host
+  `ep-jolly-bonus-bo2vuar1-pooler.c-11.us-east-2.aws.neon.tech`), with backup branch
+  `backup-before-0005` (`br-fancy-thunder-boytn3vs`, state `ready`, `init_source:
+  parent-data`, parent LSN `0/1D143C0`) created before the production migration; the project
+  has only those two branches. On 2026-12-31, preflight showed production `_migrations` had
+  `0001`-`0004`, then `db/migrations/0005_import_batches.sql` was applied with the owner
+  `DATABASE_URL` at `2026-12-31T16:48:46.822Z` (`db:connector` was not run). Post-checks:
+  `_migrations` has 5 rows (`0001`-`0005`); all 11 business tables have RLS enabled and
+  forced; policy `import_batches_tenant` exists for `app_connector`; `app_connector` has
+  `SELECT`, `INSERT`, `UPDATE` on `import_batches` only (no `DELETE` or `TRUNCATE`), has no
+  `BYPASSRLS`, no superuser and no role memberships, and cannot read `_migrations`; the owner
+  cannot `TRUNCATE` `import_batches`. Earlier, migrations `0001`-`0004` had been applied and
+  `scripts/setup-connector-role.ts` least-privilege checks passed; the Worker uses role
+  `app_connector`. No other branch was changed or deleted.
+- **Queues and Workers:** six queues were provisioned in the second account:
+  `stock-imports-step-21`, `-staging`, `-production` and each `-dlq`. Staging and production
+  Workers were deployed by workflow run `53003683654` at `C`: staging version
+  `2540e17c-d212-4294-b219-1335d42df87b` (2026-12-31T16:57:33Z) and production version
+  `454e1518-e63c-49b2-a59d-e034cad05713` (2026-12-31T17:05:58Z). The production Worker has
+  only that one deployment/version. Production `/mcp` returned HTTP 401 without sign-in with
+  `WWW-Authenticate` pointing to `/.well-known/oauth-protected-resource/mcp`; both
+  `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp`
+  returned HTTP 200.
 - **Hyperdrive:** `learn-mcp-step-21-hd-dev` (`b979588b4aa54282920bb2681064099b`),
   `learn-mcp-step-21-hd-staging` (`318fec3f50884d92bdf7515b2b44dc0a`) and
   `learn-mcp-step-21-hd-production` (`bc1544b78bdf4798ac9b5876a52184e7`) provisioned from
@@ -75,39 +90,48 @@ no resources in earlier steps were changed.
   get` confirmed each expected host, `user=app_connector` and `cachingDisabled=true`. The
   earlier account Hyperdrive limit no longer applies; no Hyperdrive config was deleted in
   the old account.
-- **Secrets and GitHub environments:** `step-21-staging` and `step-21-production` GitHub
-  environments and their secrets (`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`,
-  `DEPLOY_DATABASE_URL`, `BETTER_AUTH_SECRET`, `MCP_CONFIRMATION_SECRET`) are not yet
-  created; `CLOUDFLARE_ACCOUNT_ID` must be the second account ID. No secret values are
+- **Secrets and GitHub environments (verified for production):** the manual workflow used
+  GitHub environments `step-21-staging` and `step-21-production`. `step-21-production` has
+  exactly five secret names (values not recorded): `CLOUDFLARE_ACCOUNT_ID` (second account
+  `f28d68db333b99a78ca307e1a07fb805`), `CLOUDFLARE_API_TOKEN`, `DEPLOY_DATABASE_URL`
+  (`app_connector` URL), `BETTER_AUTH_SECRET` and `MCP_CONFIRMATION_SECRET`. The auth secrets
+  are fresh and differ from development/staging. The deployed production Worker has exactly
+  two secrets: `BETTER_AUTH_SECRET` and `MCP_CONFIRMATION_SECRET`. No secret values are
   recorded anywhere in this repository.
 
-## 3. Check status for the candidate (draft)
+## 3. Check status for candidate `d1ecbfffd8ff43463c688d53030a00f72f0fb892`
 
 | Check | Status for candidate | Command or source | Notes / missing evidence |
 | --- | --- | --- | --- |
-| Typecheck | NOT RUN | `npm run typecheck` | No candidate `C` yet; local working-tree run passed 2026-12-30 (see section 4) |
-| Offline Node tests | NOT RUN | `npm run test:offline` | No candidate `C` yet; local working-tree run passed 83/83 (see section 4) |
-| Worker tests | NOT RUN | `npm run test:worker` | No candidate `C` yet; local working-tree run passed 88/88 in 10 files (see section 4) |
-| Architecture guard | NOT RUN | `bash scripts/check-architecture.sh` | No candidate `C` yet; local working-tree run passed all 9 checks (see section 4) |
-| MCP catalogue / schema / description / annotation checks | NOT RUN | `test/registration.worker.test.ts` (in `npm run test:worker`); live `tools/list` review | Local test passed; live staging `tools/list` comparison and reviewer catalogue review not done (no staging deployment) |
-| Widget build and server contract | NOT RUN | `npm run build:widgets`; `npm run test:worker` | Local build/tests passed; manual rendering in real clients not done (section 4) |
-| Cross-tenant / RLS database tests | NOT RUN | `npm run test:db` with `APP_DATABASE_URL` (staging branch, `app_connector`) | Local run against the staging branch passed 49/49 on 2026-12-30; not tied to a candidate commit. Staging CI gate `eval-staging-step-21` has not run |
-| Evaluation set validation (25 prompts) | NOT RUN | `npm run eval:manual -- validate` | Local offline validation passed (25 cases, 29 tools, 4 widgets); not tied to a candidate commit |
-| Staging deployment and CI baseline | BLOCKED | `.github/workflows/ci.yml` jobs `deploy-staging-step-21` and `eval-staging-step-21` | Blocked on GitHub `step-21-staging` environment secrets and no candidate commit/push; the second-account resources are now provisioned, but no push/run has deployed step 21 |
-| Deploy-target check (staging and production) | NOT RUN | `npm run check:deploy-target -- --mode staging` / `-- --mode production` | No candidate `C` yet; local working-tree check passed for development, staging and production on 2026-12-30 (expected host matched, no placeholders remain) |
-| Manual browser/client pass (25 prompts) | NOT RUN | `evals/manual-eval.json`, `npm run eval:manual -- record`, `evals/manual-pass.md` | Needs deployed staging Worker and two test users (staff and manager) in the same seeded company on claude.ai, Claude Desktop and ChatGPT. No client results claimed |
-| Oracle comparison (owner-collected answers vs app-side staging results) | NOT RUN | Section 5 procedure; owner chooses oracle cases and works out answers independently | Owner oracle cases/answers not yet supplied; no staging deployment to compare against |
-| Logs, traces and post-release observation | NOT RUN | `wrangler.jsonc` / `cloudflare.config.ts` observability; manual Workers Logs query | Config exists and observability contract tests pass locally; no deployed staging logs/traces queried and no production run observed |
-| Production deploy and rollback record | NOT RUN | Manual `Step 21 production` workflow (`.github/workflows/step-21-production.yml`) after staging gate | Blocked with staging; no production deployment, rollback drill or version IDs |
+| Typecheck | PASS | `npm run typecheck` in workflow run `53003683654` | Job `Typecheck, tests and architecture (step 21)` succeeded at `C`, 2026-12-31 |
+| Offline Node tests | PASS | `npm run test:offline` in workflow run `53003683654` | Job `Typecheck, tests and architecture (step 21)` succeeded at `C`, 2026-12-31 |
+| Worker tests | PASS | `npm run test:worker` in workflow run `53003683654` | Job `Typecheck, tests and architecture (step 21)` succeeded at `C`, 2026-12-31 |
+| Architecture guard | PASS | `bash scripts/check-architecture.sh` in workflow run `53003683654` | Job `Typecheck, tests and architecture (step 21)` succeeded at `C`, 2026-12-31 |
+| MCP catalogue / schema / description / annotation checks (automated) | PASS | `test/registration.worker.test.ts` (in `npm run test:worker`); `npm run eval:manual -- validate` | Automated worker tests and the 25-case validation ran at `C` in run `53003683654` |
+| Live staging `tools/list` comparison and reviewer catalogue review | NOT RUN | Manual reviewer check against staging | No live `tools/list` comparison, reviewer sign-off or `REVIEW.md` approval recorded |
+| Widget build and server contract | PASS | `npm run build:widgets` (also run by typecheck/eval gate); `npm run test:worker` | Automated build and worker tests succeeded at `C`; exact-candidate manual widget rendering is `NOT RUN` (section 4) |
+| Cross-tenant / RLS database tests | PASS | `npm run test:db` with `APP_DATABASE_URL` pointing at staging branch `app_connector` | CI job `Step 21 staging evaluation gate (deterministic)` in run `53003683654` ran `test:db` and succeeded at `C`; not run against production |
+| Evaluation set validation (25 prompts) | PASS | `npm run eval:manual -- validate` | Ran and succeeded at `C` in both the verify job and staging gate job; 25 cases, 29 tools, 4 widgets (committed snapshot) |
+| Staging deployment and CI baseline | PASS | Workflow run `53003683654` jobs `Deploy step 21 staging` and `Step 21 staging evaluation gate (deterministic)` | Exact `C`, 2026-12-31; staging Worker version `2540e17c-d212-4294-b219-1335d42df87b`; staging URL `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp`; deterministic eval gate succeeded |
+| Deploy-target check (staging and production) | PASS | `npm run check:deploy-target -- --mode staging` / `-- --mode production` | Both steps succeeded in run `53003683654` at `C` (step 6 and step 5 of deploy jobs) |
+| Manual browser/client pass (25 prompts) for exact `C` and staging | NOT RUN | `evals/manual-eval.json`, `npm run eval:manual -- record`, `evals/manual-pass.md` | Learner-recorded runs exist in `evals/manual-results.json` for claude.ai and ChatGPT (25/25 each, 2026-12-31) but are not tied to `C` or staging; Claude Desktop is 25 not run. No exact-candidate client pass is claimed |
+| Oracle comparison (owner-collected answers vs app-side staging results) | NOT RUN | Section 5 procedure; owner chooses oracle cases and works out answers independently | Owner oracle cases/answers not supplied |
+| Logs, traces and post-release observation | NOT RUN | `wrangler.jsonc` / `cloudflare.config.ts` observability; manual Workers Logs query | Config exists and observability contract tests passed at `C`; no post-release logs/traces queried and no observation record |
+| Production deploy | PASS | Manual `Step 21 production` workflow (`.github/workflows/step-21-production.yml`) job `Deploy step 21 production` | Run [53003683654](https://github.com/mahnooransari78/learn-mcp/actions/runs/53003683654) at `C` concluded `success`; version `454e1518-e63c-49b2-a59d-e034cad05713` deployed 2026-12-31T17:05:58Z; `/mcp` HTTP 401 and OAuth discovery HTTP 200 verified |
+| Rollback record / drill | NOT RUN | Rollback plan in `NOTES.md`; Neon backup branch `backup-before-0005` | Plan documented and backup branch exists; no rollback or restore drill has been run |
 | Automated browser verification | NOT AVAILABLE | No browser automation exists in this repository | Must not be recorded as `PASS`; real-client verification is manual |
 
 ## 4. Manual browser and client verification
 
-**Status: NOT RUN.** No deployed staging Worker exists yet, so no client pass has been run.
+**Status: NOT RUN for candidate `C` and staging.** Staging and production are deployed, but
+the recorded manual runs in `evals/manual-results.json` (claude.ai 25/25 pass, ChatGPT 25/25
+pass, Claude Desktop 25 not run, updated 2026-12-31T09:26Z) are learner-recorded results from
+the earlier development Worker and are not tied to the exact candidate/staging deployment.
 The manual plan is the 25-prompt set in `evals/manual-eval.json` (11 stockroom worker cases,
 14 stockroom manager cases; all 29 tools and all 4 widgets; 7 primary confirmation cases plus a
 staff denial of a manager-only tool). Procedure and recording commands are in
-`evals/README.md`.
+`evals/README.md`. Screenshots `claude.png` and `chatgpt.png` are committed in the step
+folder; raw capture folders remain local.
 
 When run, record in `evals/manual-pass.md` and summarize here: candidate SHA, date/time UTC,
 staging URL and Worker version ID, client names/versions and account roles (never passwords
@@ -146,16 +170,20 @@ gate.
 ## 6. Reviewer confirmation and open blockers
 
 - Reviewer confirmation: not recorded.
-- Open blockers for verification:
-  1. GitHub environments `step-21-staging` and `step-21-production` and their secrets
-     (second-account `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, staging
-     `DEPLOY_DATABASE_URL`, and fresh `BETTER_AUTH_SECRET` / `MCP_CONFIRMATION_SECRET`) are
-     not created; staging and production have not been deployed. This blocks the CI deploy,
-     staging evaluation gate, real-client runs and production deploy.
-  2. No candidate commit `C` has been committed; local working-tree results are recorded in
-     `NOTES.md` but are not candidate evidence.
-  3. Real-client test users (stockroom worker and stockroom manager in the same seeded
-     company) and owner-selected oracle cases/answers are needed for the manual and oracle
-     checks.
-  4. Screenshots (`claude.png`, `chatgpt.png`), project defence recording/link, demo video
-     link, `CLIENT.md` and final price/handover material depend on the real-client pass.
+- Completed release facts for `C` (`d1ecbfffd8ff43463c688d53030a00f72f0fb892`): GitHub
+  environments and secrets are configured for the workflow; run `53003683654` succeeded for
+  verification, staging deploy, staging evaluation gate and production deploy; production
+  `0005_import_batches.sql` is applied after backup branch `backup-before-0005`; production
+  `/mcp` returns HTTP 401 and OAuth discovery returns HTTP 200.
+- Open blockers for full release verification and submission:
+  1. The manual 25-prompt client pass has not been run against the exact candidate `C` and
+     staging deployment; Claude Desktop is still not run, and the existing claude.ai/ChatGPT
+     records belong to the earlier development Worker.
+  2. Owner-selected oracle cases/answers are needed for the oracle comparison.
+  3. Post-release logs/traces have not been queried and no rollback/restore drill has been
+     run.
+  4. Submission/capstone artifacts are incomplete: `CLIENT.md` is a draft with no client
+     interview, live demo or acceptance-test results; no demo video link or project defence
+     link is in `NOTES.md`; the existing `step-21-done` tag points to `C` before these
+     documentation updates (per `SUBMITTING.md`, add a versioned tag after committing).
+  5. `REVIEW.md`, release review and reviewer sign-off are not recorded.

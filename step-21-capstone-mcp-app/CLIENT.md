@@ -10,9 +10,10 @@ No client interview, live demo or acceptance test has taken place yet. Every sec
 | Client contact and role | `[TO COMPLETE]` |
 | Client type | `[TO COMPLETE: real small business / classmate role-play]` |
 | Interviewer (FDE) and date | `[TO COMPLETE]` |
-| App / candidate commit | `[TO COMPLETE after committing candidate C; currently uncommitted working tree]` |
-| Staging URL | `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp` (configured, **not deployed yet**) |
-| Document last updated | `[TO COMPLETE: date]` |
+| App / candidate commit | `d1ecbfffd8ff43463c688d53030a00f72f0fb892` (candidate `C`, deployed by workflow run `53003683654`) |
+| Staging URL | `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp` (deployed by workflow run `53003683654`; client access not yet tested) |
+| Production URL | `https://learn-mcp-step-21-production.learn-mcp-step21.workers.dev/mcp` (deployed 2026-12-31; returns HTTP 401 without OAuth sign-in; OAuth discovery returns HTTP 200) |
+| Document last updated | 2026-12-31 (deployment facts only; client sections still `[TO COMPLETE]`) |
 
 ---
 
@@ -242,11 +243,11 @@ List prices checked on 2026-12-30; verify current prices before quoting or renew
 
 ## 4. Live demo — notes and feedback
 
-**Status: NOT RUN — BLOCKED.** No Step 21 Worker is deployed to staging or production yet (GitHub environment secrets and candidate commit are pending; see `NOTES.md`). Nothing in this section may be filled from imagination; record only what happens in the live session.
+**Status: NOT RUN.** Staging and production are deployed from candidate `d1ecbfffd8ff43463c688d53030a00f72f0fb892` via workflow run `53003683654`, but no live demo with a client has been held yet (see `NOTES.md` and `VERIFICATION.md`). Nothing in this section may be filled from imagination; record only what happens in the live session.
 
 ### 4.1 Pre-demo checklist
 
-- [ ] Staging deployed from candidate commit `[SHA]` and `check:deploy-target -- --mode staging` passed.
+- [x] Staging deployed from candidate commit `d1ecbfffd8ff43463c688d53030a00f72f0fb892` and `check:deploy-target -- --mode staging` passed (workflow run `53003683654`).
 - [ ] Demo tenant seeded with sample suppliers, products, stock and a pending-approval purchase order; no real client private data in the demo tenant.
 - [ ] Worker account and manager account created in the demo tenant; both can connect to the staging `/mcp` URL.
 - [ ] Clients ready on screen: `[TO COMPLETE: claude.ai / Claude Desktop / ChatGPT]`.
@@ -305,7 +306,7 @@ Record the client's words (with quotes where possible), and note whether each po
 
 ## 5. Acceptance tests — in the client's words
 
-**Status: all five tests are `NOT RUN` (`BLOCKED`: no deployed staging environment yet).** They have not been marked passed or failed because the client has not tried the app.
+**Status: all five tests are `NOT RUN` (the client has not tried the app).** Staging and production are deployed from candidate `d1ecbfffd8ff43463c688d53030a00f72f0fb892`, but no client has attempted these tests yet, so none is marked passed or failed.
 
 **How to complete this section:**
 
@@ -325,7 +326,7 @@ Record the client's words (with quotes where possible), and note whether each po
 - **What the client does:** asks "What's low on stock?" then "How is inventory doing?"
 - **Pass criteria (observable):** `stock-table` opens with the correct low-stock rows for the client's company (SKUs, on-hand, reorder point, status) matching the source stock data; `kpi-dashboard` opens with inventory value, low-stock count, pending approvals, open POs and overdue deliveries; no products from any other company appear.
 - **Evidence required:** screenshot(s) or session note, date, client app/version, candidate commit.
-- **Status:** `NOT RUN` — `BLOCKED` (staging not deployed)
+- **Status:** `NOT RUN` (client has not tried it)
 - **Result / evidence:** `[TO COMPLETE after the client tries it]`
 
 ### Test 2 — Turn a reorder suggestion into a purchase order safely
@@ -335,7 +336,7 @@ Record the client's words (with quotes where possible), and note whether each po
 - **What the client does:** asks "What should we reorder?", edits a quantity in the reorder form, creates the PO and types the confirmation word, then submits it for approval.
 - **Pass criteria (observable):** `reorder-form` opens with suggested quantities grouped by supplier and an estimated total; nothing is ordered before confirmation; a wrong or cancelled confirmation creates no PO; after confirming, a draft PO exists with the right supplier, lines and total; submitting moves it to `pending_approval` and starts the approval workflow; the manager's session can see it.
 - **Evidence required:** PO number/id, timeline entry, confirmation prompt and outcome, date, client app/version.
-- **Status:** `NOT RUN` — `BLOCKED` (staging not deployed)
+- **Status:** `NOT RUN` (client has not tried it)
 - **Result / evidence:** `[TO COMPLETE after the client tries it]`
 
 ### Test 3 — Purchase orders wait for a manager, then track delivery
@@ -345,7 +346,7 @@ Record the client's words (with quotes where possible), and note whether each po
 - **What the client does:** manager opens the pending PO, tries approving with the confirmation word `APPROVE`, then the worker records a partial delivery (`RECEIVE`) and later the remaining delivery.
 - **Pass criteria (observable):** without confirmation the PO is not approved; after confirmation the approver and time are shown, status is `sent`, and the `purchase-order-card` timeline shows submission and approval; a partial receipt sets `partially_received` with correct received quantities; a full receipt sets `received` and records receipt movements; reminders appear on the timeline as the workflow adds them (the 2-day reminder cadence means this may be checked on a later visit or seeded overdue order, and note exactly what was observed).
 - **Evidence required:** PO card screenshots at each stage, timeline entries, date, client app/version.
-- **Status:** `NOT RUN` — `BLOCKED` (staging not deployed)
+- **Status:** `NOT RUN` (client has not tried it)
 - **Result / evidence:** `[TO COMPLETE after the client tries it]`
 
 ### Test 4 — Import supplier price lists and stock counts without retyping
@@ -355,7 +356,7 @@ Record the client's words (with quotes where possible), and note whether each po
 - **What the client does:** starts a `supplier_price_list` CSV import (for example two valid rows and one unknown SKU) and confirms with `IMPORT`, then checks `get_import_status`; tries a `stock_count` CSV import and checks updated stock.
 - **Pass criteria (observable):** the confirmation screen states the kind, file name, row count and what will change before queuing; the import runs asynchronously and progress/processed/failed counts update; valid rows update `products.unit_cost` or create count movements; the unknown SKU appears as a failed row with a clear reason; no other company's data changes.
 - **Evidence required:** import id(s), status output, failed-row message, before/after values, date, client app/version.
-- **Status:** `NOT RUN` — `BLOCKED` (staging not deployed)
+- **Status:** `NOT RUN` (client has not tried it)
 - **Result / evidence:** `[TO COMPLETE after the client tries it]`
 
 ### Test 5 — Roles, confirmations and company isolation are enforced
@@ -365,18 +366,18 @@ Record the client's words (with quotes where possible), and note whether each po
 - **What the client does:** as the worker, asks to approve a pending PO and to adjust stock; tries a destructive action and declines or types the wrong confirmation word; signs in to a second company and asks for stock and purchase orders.
 - **Pass criteria (observable):** manager-only tools are refused for the worker with a clear error and nothing changes; declining/wrong confirmation leaves data unchanged; a confirmation issued for one company/user cannot be replayed by another; the second company sees only its own stock, suppliers and POs (no Brightline/other-company data); the manager can read the audit log.
 - **Evidence required:** refusal messages, before/after check, second-company results, date, client app/version.
-- **Status:** `NOT RUN` — `BLOCKED` (staging not deployed)
+- **Status:** `NOT RUN` (client has not tried it)
 - **Result / evidence:** `[TO COMPLETE after the client tries it]`
 
 ### 5.1 Acceptance summary
 
 | Test | Client's wording confirmed? | Status (`PASS` / `FAIL` / `NOT RUN` / `BLOCKED`) | Date tried | Evidence reference |
 | --- | --- | --- | --- | --- |
-| 1 — Stock visibility | No — draft | NOT RUN — BLOCKED (staging not deployed) | — | — |
-| 2 — Reorder to purchase order | No — draft | NOT RUN — BLOCKED (staging not deployed) | — | — |
-| 3 — Approval and delivery | No — draft | NOT RUN — BLOCKED (staging not deployed) | — | — |
-| 4 — CSV imports | No — draft | NOT RUN — BLOCKED (staging not deployed) | — | — |
-| 5 — Roles, confirmations and isolation | No — draft | NOT RUN — BLOCKED (staging not deployed) | — | — |
+| 1 — Stock visibility | No — draft | NOT RUN (client has not tried it) | — | — |
+| 2 — Reorder to purchase order | No — draft | NOT RUN (client has not tried it) | — | — |
+| 3 — Approval and delivery | No — draft | NOT RUN (client has not tried it) | — | — |
+| 4 — CSV imports | No — draft | NOT RUN (client has not tried it) | — | — |
+| 5 — Roles, confirmations and isolation | No — draft | NOT RUN (client has not tried it) | — | — |
 
 **Client sign-off (after all five pass):**
 
@@ -394,7 +395,7 @@ Record the client's words (with quotes where possible), and note whether each po
 - [ ] Assumptions A1–A12 marked confirmed or corrected.
 - [ ] One-page proposal sent (section 2); scope and out-of-scope agreed.
 - [ ] Price agreed (section 3), or changes recorded after the interview.
-- [ ] Candidate commit `C` created and staging deployed (currently blocked: see `NOTES.md` and `VERIFICATION.md`).
+- [x] Candidate commit `C` (`d1ecbfffd8ff43463c688d53030a00f72f0fb892`) created; staging and production deployed by workflow run `53003683654` (remaining release evidence: see `NOTES.md` and `VERIFICATION.md`).
 - [ ] Live demo held; section 4 filled with observed behavior and the client's feedback.
 - [ ] Five acceptance tests rewritten in the client's own words.
 - [ ] Client tried all five tests; each marked PASS or FAIL with date, version and evidence.
