@@ -98,7 +98,7 @@ no resources in earlier steps were changed.
 | Manual browser/client pass (25 prompts) | NOT RUN | `evals/manual-eval.json`, `npm run eval:manual -- record`, `evals/manual-pass.md` | Needs deployed staging Worker and two test users (staff and manager) in the same seeded company on claude.ai, Claude Desktop and ChatGPT. No client results claimed |
 | Oracle comparison (owner-collected answers vs app-side staging results) | NOT RUN | Section 5 procedure; owner chooses oracle cases and works out answers independently | Owner oracle cases/answers not yet supplied; no staging deployment to compare against |
 | Logs, traces and post-release observation | NOT RUN | `wrangler.jsonc` / `cloudflare.config.ts` observability; manual Workers Logs query | Config exists and observability contract tests pass locally; no deployed staging logs/traces queried and no production run observed |
-| Production deploy and rollback record | NOT RUN | Manual `workflow_dispatch` (`deploy_production=true`) after staging gate | Blocked with staging; no production deployment, rollback drill or version IDs |
+| Production deploy and rollback record | NOT RUN | Manual `Step 21 production` workflow (`.github/workflows/step-21-production.yml`) after staging gate | Blocked with staging; no production deployment, rollback drill or version IDs |
 | Automated browser verification | NOT AVAILABLE | No browser automation exists in this repository | Must not be recorded as `PASS`; real-client verification is manual |
 
 ## 4. Manual browser and client verification

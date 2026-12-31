@@ -1,0 +1,253 @@
+name: Step 21 production
+
+# Manual production release for step 21 (Stockroom Inventory) only.
+#
+# Open Actions > Step 21 production > Run workflow and choose the main branch. The run
+# repeats step 21 verification, deploys the step 21 staging Worker, runs the deterministic
+# staging evaluation gate, and only then deploys the step 21 production Worker. It never
+# touches step 18, its Workers or its environments.
+# The one GitHub account that starts the run is the approval: no second reviewer is needed.
+#
+# Step 21 GitHub setup (Settings > Environments and Secrets):
+#   - Create environments `step-21-staging` (used by the staging deploy and gate) and
+#     `step-21-production` (used by the production deploy). Do not reuse step 18's
+#     `staging`/`production` environment secrets. Add these secrets to each step-21
+#     environment, with fresh, distinct values per environment:
+#       CLOUDFLARE_API_TOKEN           (Workers Scripts edit, D1, Hyperdrive, Queues, Workflows)
+#       CLOUDFLARE_ACCOUNT_ID
+#       DEPLOY_DATABASE_URL            (that environment's Neon branch app_connector URL;
+#                                        check:deploy-target reads only its host, and the
+#                                        staging gate runs the database tests against it)
+#       BETTER_AUTH_SECRET
+#       MCP_CONFIRMATION_SECRET
+#   - Optional environment variables STAGING_MCP_URL and PRODUCTION_MCP_URL set the
+#     deployment links shown in the workflow run.
+#
+# Missing staging credentials or the staging evaluation database secret fail the run
+# closed, so production cannot deploy.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-step-21:
+    name: Typecheck, tests and architecture (step 21)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Offline node tests (no database needed)
+        run: npm run test:offline
+
+      - name: Worker tests
+        run: npm run test:worker
+
+      - name: Architecture checks
+        run: bash scripts/check-architecture.sh
+
+      - name: Validate the 25-prompt evaluation set (offline)
+        run: npm run eval:manual -- validate
+
+  deploy-staging-step-21:
+    name: Deploy step 21 staging
+    needs: [verify-step-21]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: step-21-staging
+      url: ${{ vars.STAGING_MCP_URL }}
+    outputs:
+      deployed: ${{ steps.deploy.outputs.deployed }}
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require Cloudflare credentials
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are required in the step-21-staging environment; the production release cannot continue."
+            exit 1
+          fi
+
+      - name: Check deploy target (step 21 staging)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_DATABASE_URL: ${{ secrets.DEPLOY_DATABASE_URL }}
+        run: npm run check:deploy-target -- --mode staging
+
+      - name: Build widgets and the Worker once (step 21 staging)
+        run: npm run build:widgets && npx cf build --mode staging
+
+      - name: Write the staging secrets file
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          MCP_CONFIRMATION_SECRET: ${{ secrets.MCP_CONFIRMATION_SECRET }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { writeFileSync } from "node:fs";
+
+          const keys = ["BETTER_AUTH_SECRET", "MCP_CONFIRMATION_SECRET"];
+          const secrets = {};
+          for (const key of keys) {
+            const value = process.env[key];
+            if (!value) {
+              console.error(`Missing required deploy secret ${key}`);
+              process.exit(1);
+            }
+            secrets[key] = value;
+          }
+          writeFileSync(`${process.env.RUNNER_TEMP}/step21-secrets.json`, JSON.stringify(secrets), { mode: 0o600 });
+          EOF
+
+      - name: Deploy the prebuilt Worker (step 21 staging)
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx cf deploy --prebuilt --mode staging --secrets-file "$RUNNER_TEMP/step21-secrets.json"
+          echo "deployed=true" >> "$GITHUB_OUTPUT"
+
+  eval-staging-step-21:
+    name: Step 21 staging evaluation gate (deterministic)
+    needs: deploy-staging-step-21
+    if: needs.deploy-staging-step-21.result == 'success' && needs.deploy-staging-step-21.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    environment: step-21-staging
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Require the staging evaluation database secret
+        env:
+          DEPLOY_DATABASE_URL: ${{ secrets.DEPLOY_DATABASE_URL }}
+        run: |
+          if [ -z "$DEPLOY_DATABASE_URL" ]; then
+            echo "Missing step-21-staging DEPLOY_DATABASE_URL; the deterministic staging evaluation cannot run, so production stays blocked." >&2
+            exit 1
+          fi
+
+      - name: Build widgets
+        run: npm run build:widgets
+
+      - name: Validate the 25-prompt evaluation set against the tool snapshot
+        run: npm run eval:manual -- validate
+
+      - name: Run the database-backed tenant and purchasing tests against staging
+        env:
+          APP_DATABASE_URL: ${{ secrets.DEPLOY_DATABASE_URL }}
+        run: npm run test:db
+
+  deploy-production-step-21:
+    name: Deploy step 21 production
+    needs: [deploy-staging-step-21, eval-staging-step-21]
+    if: |
+      github.ref == 'refs/heads/main' &&
+      needs.deploy-staging-step-21.result == 'success' &&
+      needs.deploy-staging-step-21.outputs.deployed == 'true' &&
+      needs.eval-staging-step-21.result == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: step-21-production
+      url: ${{ vars.PRODUCTION_MCP_URL }}
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check deploy target (step 21 production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_DATABASE_URL: ${{ secrets.DEPLOY_DATABASE_URL }}
+        run: npm run check:deploy-target -- --mode production
+
+      - name: Build widgets and the Worker once (step 21 production)
+        run: npm run build:widgets && npx cf build --mode production
+
+      - name: Write the production secrets file
+        env:
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          MCP_CONFIRMATION_SECRET: ${{ secrets.MCP_CONFIRMATION_SECRET }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { writeFileSync } from "node:fs";
+
+          const keys = ["BETTER_AUTH_SECRET", "MCP_CONFIRMATION_SECRET"];
+          const secrets = {};
+          for (const key of keys) {
+            const value = process.env[key];
+            if (!value) {
+              console.error(`Missing required deploy secret ${key}`);
+              process.exit(1);
+            }
+            secrets[key] = value;
+          }
+          writeFileSync(`${process.env.RUNNER_TEMP}/step21-secrets.json`, JSON.stringify(secrets), { mode: 0o600 });
+          EOF
+
+      - name: Deploy the prebuilt Worker (step 21 production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx cf deploy --prebuilt --mode production --secrets-file "$RUNNER_TEMP/step21-secrets.json"
