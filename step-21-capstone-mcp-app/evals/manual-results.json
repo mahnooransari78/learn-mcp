@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T09:26:12.558Z",
+  "updatedAt": "2026-12-31T17:40:00.697Z",
   "cases": {
     "company-context": {
       "claude": {
         "status": "pass",
         "observedTool": "list_my_companies",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -21,8 +21,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "stock-low": {
@@ -30,8 +30,8 @@
         "status": "pass",
         "observedTool": "get_stock_levels",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -44,8 +44,8 @@
         "status": "pass",
         "observedTool": "get_stock_levels",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "product-detail": {
@@ -53,8 +53,8 @@
         "status": "pass",
         "observedTool": "search_products, get_product",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -67,8 +67,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "reorder-suggestions": {
@@ -76,8 +76,8 @@
         "status": "pass",
         "observedTool": "suggest_reorder",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -90,8 +90,8 @@
         "status": "pass",
         "observedTool": "suggest_reorder",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "po-card": {
@@ -99,8 +99,8 @@
         "status": "pass",
         "observedTool": "list_purchase_orders, get_purchase_order",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -113,8 +113,8 @@
         "status": "pass",
         "observedTool": "list_purchase_orders, get_purchase_order",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "create-po": {
@@ -122,8 +122,8 @@
         "status": "pass",
         "observedTool": "create_purchase_order",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -136,8 +136,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "submit-po": {
@@ -145,8 +145,8 @@
         "status": "pass",
         "observedTool": "submit_purchase_order",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -159,8 +159,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "receive-po": {
@@ -168,8 +168,8 @@
         "status": "pass",
         "observedTool": "list_purchase_orders, receive_purchase_order",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -182,8 +182,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "import-stock-count": {
@@ -191,8 +191,8 @@
         "status": "pass",
         "observedTool": "start_stock_import",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -205,8 +205,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "import-status": {
@@ -214,8 +214,8 @@
         "status": "pass",
         "observedTool": "none this turn (get_import_status called in prior turn)",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -228,8 +228,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "remove-member-denied": {
@@ -237,8 +237,8 @@
         "status": "pass",
         "observedTool": "remove_member",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -251,8 +251,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "inventory-kpis": {
@@ -260,8 +260,8 @@
         "status": "pass",
         "observedTool": "get_inventory_kpis",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -274,8 +274,8 @@
         "status": "pass",
         "observedTool": "get_inventory_kpis",
         "widgetOutcome": "rendered",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T09:26:12.558Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "company-settings": {
@@ -283,8 +283,8 @@
         "status": "pass",
         "observedTool": "get_company_settings",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -297,8 +297,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "update-settings": {
@@ -306,8 +306,8 @@
         "status": "pass",
         "observedTool": "update_company_settings",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -320,8 +320,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "members-list": {
@@ -329,8 +329,8 @@
         "status": "pass",
         "observedTool": "list_company_members",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -343,8 +343,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "invite-member": {
@@ -352,8 +352,8 @@
         "status": "pass",
         "observedTool": "invite_member",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -366,8 +366,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "audit-log": {
@@ -375,8 +375,8 @@
         "status": "pass",
         "observedTool": "list_audit_log",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -389,8 +389,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "create-supplier": {
@@ -398,8 +398,8 @@
         "status": "pass",
         "observedTool": "create_supplier",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -412,8 +412,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "update-supplier": {
@@ -421,8 +421,8 @@
         "status": "pass",
         "observedTool": "update_supplier",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -435,8 +435,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "create-product": {
@@ -444,8 +444,8 @@
         "status": "pass",
         "observedTool": "create_product",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -458,8 +458,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "update-product": {
@@ -467,8 +467,8 @@
         "status": "pass",
         "observedTool": "update_product",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -481,8 +481,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "update-reorder-rules": {
@@ -490,8 +490,8 @@
         "status": "pass",
         "observedTool": "update_reorder_rules",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -504,8 +504,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "adjust-stock": {
@@ -513,8 +513,8 @@
         "status": "pass",
         "observedTool": "adjust_stock",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -527,8 +527,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "approve-po": {
@@ -536,8 +536,8 @@
         "status": "pass",
         "observedTool": "list_purchase_orders, get_purchase_order, approve_purchase_order",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -550,8 +550,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     },
     "cancel-po": {
@@ -559,8 +559,8 @@
         "status": "pass",
         "observedTool": "cancel_purchase_order",
         "widgetOutcome": "none",
-        "notes": "Manual run recorded by the learner in claude.ai on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       },
       "desktop": {
         "status": "not_run",
@@ -573,8 +573,8 @@
         "status": "pass",
         "observedTool": "",
         "widgetOutcome": "not_checked",
-        "notes": "Manual run recorded by the learner in ChatGPT on 2026-12-31: passed.",
-        "updatedAt": "2026-12-31T08:36:42.582Z"
+        "notes": "Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed.",
+        "updatedAt": "2026-12-31T17:40:00.697Z"
       }
     }
   }

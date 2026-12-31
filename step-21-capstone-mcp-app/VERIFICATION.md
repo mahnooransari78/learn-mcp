@@ -2,9 +2,10 @@
 
 **Record status: DRAFT — candidate commit `C` (`d1ecbfffd8ff43463c688d53030a00f72f0fb892`) is
 committed, staging and production are deployed from `C` via workflow run `53003683654`, and the
-automated CI checks below passed at `C`. Manual exact-candidate client pass, oracle comparison,
-rollback drill, post-release observation and reviewer sign-off are still open; this file is not
-a completed release verification and does not claim reviewer approval.**
+automated CI checks below passed at `C`. The 25-prompt manual client pass in claude.ai and
+ChatGPT against staging and production is learner-recorded for `C`; Claude Desktop, oracle
+comparison, rollback drill, post-release observation and reviewer sign-off are still open; this
+file is not a completed release verification and does not claim reviewer approval.**
 
 This record follows the check definitions, status vocabulary and `C`/`D` convention in
 [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md). Use these result
@@ -42,7 +43,7 @@ requirement; never substitutes for a required replacement gate).
 | Staging deployment / CI run reference | [run `53003683654`](https://github.com/mahnooransari78/learn-mcp/actions/runs/53003683654) — `Deploy step 21 staging` and `Step 21 staging evaluation gate (deterministic)` succeeded at `C` |
 | Production URL | `https://learn-mcp-step-21-production.learn-mcp-step21.workers.dev/mcp` (deployed) |
 | Production Worker / version ID | `learn-mcp-step-21-production` / `454e1518-e63c-49b2-a59d-e034cad05713` (deployed 2026-12-31T17:05:58Z) |
-| Verified by | CI run `53003683654` for `C`; production URL smoke checks (HTTP 401 `/mcp`, HTTP 200 OAuth discovery); manual client evidence is learner-recorded but not tied to `C` |
+| Verified by | CI run `53003683654` for `C`; production URL smoke checks (HTTP 401 `/mcp`, HTTP 200 OAuth discovery); learner-recorded 25-prompt manual pass in claude.ai and ChatGPT against staging and production for `C` (`evals/manual-results.json`, `evals/manual-pass.md`); Claude Desktop not run |
 | Reviewed by | not recorded |
 
 ### 2.1 Provisioning status (no secrets or connection strings recorded)
@@ -109,12 +110,12 @@ no resources in earlier steps were changed.
 | Architecture guard | PASS | `bash scripts/check-architecture.sh` in workflow run `53003683654` | Job `Typecheck, tests and architecture (step 21)` succeeded at `C`, 2026-12-31 |
 | MCP catalogue / schema / description / annotation checks (automated) | PASS | `test/registration.worker.test.ts` (in `npm run test:worker`); `npm run eval:manual -- validate` | Automated worker tests and the 25-case validation ran at `C` in run `53003683654` |
 | Live staging `tools/list` comparison and reviewer catalogue review | NOT RUN | Manual reviewer check against staging | No live `tools/list` comparison, reviewer sign-off or `REVIEW.md` approval recorded |
-| Widget build and server contract | PASS | `npm run build:widgets` (also run by typecheck/eval gate); `npm run test:worker` | Automated build and worker tests succeeded at `C`; exact-candidate manual widget rendering is `NOT RUN` (section 4) |
+| Widget build and server contract | PASS | `npm run build:widgets` (also run by typecheck/eval gate); `npm run test:worker` | Automated build and worker tests succeeded at `C`; exact-candidate manual widget rendering is learner-recorded PASS in claude.ai and ChatGPT against staging and production (section 4); Claude Desktop is `NOT RUN` |
 | Cross-tenant / RLS database tests | PASS | `npm run test:db` with `APP_DATABASE_URL` pointing at staging branch `app_connector` | CI job `Step 21 staging evaluation gate (deterministic)` in run `53003683654` ran `test:db` and succeeded at `C`; not run against production |
 | Evaluation set validation (25 prompts) | PASS | `npm run eval:manual -- validate` | Ran and succeeded at `C` in both the verify job and staging gate job; 25 cases, 29 tools, 4 widgets (committed snapshot) |
 | Staging deployment and CI baseline | PASS | Workflow run `53003683654` jobs `Deploy step 21 staging` and `Step 21 staging evaluation gate (deterministic)` | Exact `C`, 2026-12-31; staging Worker version `2540e17c-d212-4294-b219-1335d42df87b`; staging URL `https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp`; deterministic eval gate succeeded |
 | Deploy-target check (staging and production) | PASS | `npm run check:deploy-target -- --mode staging` / `-- --mode production` | Both steps succeeded in run `53003683654` at `C` (step 6 and step 5 of deploy jobs) |
-| Manual browser/client pass (25 prompts) for exact `C` and staging | NOT RUN | `evals/manual-eval.json`, `npm run eval:manual -- record`, `evals/manual-pass.md` | Learner-recorded runs exist in `evals/manual-results.json` for claude.ai and ChatGPT (25/25 each, 2026-12-31) but are not tied to `C` or staging; Claude Desktop is 25 not run. No exact-candidate client pass is claimed |
+| Manual browser/client pass (25 prompts) for exact `C`, staging and production | PASS (claude.ai and ChatGPT); NOT RUN (Claude Desktop) | `evals/manual-eval.json`, `npm run eval:manual -- record`, `evals/manual-pass.md` | Learner-recorded 25/25 pass in claude.ai and 25/25 pass in ChatGPT against staging and production for `C` on 2026-12-31 (`evals/manual-results.json`, updated 2026-12-31T17:40Z). Claude Desktop is 25 not run. Client versions and per-environment timestamps were not recorded |
 | Oracle comparison (owner-collected answers vs app-side staging results) | NOT RUN | Section 5 procedure; owner chooses oracle cases and works out answers independently | Owner oracle cases/answers not supplied |
 | Logs, traces and post-release observation | NOT RUN | `wrangler.jsonc` / `cloudflare.config.ts` observability; manual Workers Logs query | Config exists and observability contract tests passed at `C`; no post-release logs/traces queried and no observation record |
 | Production deploy | PASS | Manual `Step 21 production` workflow (`.github/workflows/step-21-production.yml`) job `Deploy step 21 production` | Run [53003683654](https://github.com/mahnooransari78/learn-mcp/actions/runs/53003683654) at `C` concluded `success`; version `454e1518-e63c-49b2-a59d-e034cad05713` deployed 2026-12-31T17:05:58Z; `/mcp` HTTP 401 and OAuth discovery HTTP 200 verified |
@@ -123,22 +124,26 @@ no resources in earlier steps were changed.
 
 ## 4. Manual browser and client verification
 
-**Status: NOT RUN for candidate `C` and staging.** Staging and production are deployed, but
-the recorded manual runs in `evals/manual-results.json` (claude.ai 25/25 pass, ChatGPT 25/25
-pass, Claude Desktop 25 not run, updated 2026-12-31T09:26Z) are learner-recorded results from
-the earlier development Worker and are not tied to the exact candidate/staging deployment.
+**Status: PASS for claude.ai and ChatGPT against staging and production (learner-recorded);
+NOT RUN for Claude Desktop.** For candidate `C`
+(`d1ecbfffd8ff43463c688d53030a00f72f0fb892`), the learner recorded a 25/25 pass in each of
+claude.ai and ChatGPT against both the staging deployment
+(`https://learn-mcp-step-21-staging.learn-mcp-step21.workers.dev/mcp`, Worker version
+`2540e17c-d212-4294-b219-1335d42df87b`) and the production deployment
+(`https://learn-mcp-step-21-production.learn-mcp-step21.workers.dev/mcp`, Worker version
+`454e1518-e63c-49b2-a59d-e034cad05713`) on 2026-12-31, recorded in
+`evals/manual-results.json` (updated 2026-12-31T17:40Z) and `evals/manual-pass.md`. Claude
+Desktop remains 25 not run. Client versions, account roles and per-environment timestamps
+were not recorded; the results are learner-recorded, not independently observed.
+
 The manual plan is the 25-prompt set in `evals/manual-eval.json` (11 stockroom worker cases,
 14 stockroom manager cases; all 29 tools and all 4 widgets; 7 primary confirmation cases plus a
 staff denial of a manager-only tool). Procedure and recording commands are in
 `evals/README.md`. Screenshots `claude.png` and `chatgpt.png` are committed in the step
-folder; raw capture folders remain local.
-
-When run, record in `evals/manual-pass.md` and summarize here: candidate SHA, date/time UTC,
-staging URL and Worker version ID, client names/versions and account roles (never passwords
-or tokens), per-case results for claude.ai, Claude Desktop and ChatGPT, confirmation
-behavior, widget rendering or fallback, failure notes, and links to `claude.png` /
-`chatgpt.png` or other screenshots. A complete text fallback is acceptable where a client
-does not render MCP Apps; no result is claimed until observed.
+folder; raw capture folders remain local. Claude Desktop remains to be run and recorded with
+candidate SHA, date/time UTC, staging URL and Worker version ID, client versions/accounts,
+confirmation behavior, widget rendering or fallback, failure notes, and screenshot references.
+No unobserved Claude Desktop result is claimed.
 
 ## 5. Oracle comparison — owner procedure
 
@@ -174,11 +179,11 @@ gate.
   environments and secrets are configured for the workflow; run `53003683654` succeeded for
   verification, staging deploy, staging evaluation gate and production deploy; production
   `0005_import_batches.sql` is applied after backup branch `backup-before-0005`; production
-  `/mcp` returns HTTP 401 and OAuth discovery returns HTTP 200.
+  `/mcp` returns HTTP 401 and OAuth discovery returns HTTP 200; the learner recorded 25/25
+  passes in claude.ai and ChatGPT against staging and production for `C`.
 - Open blockers for full release verification and submission:
-  1. The manual 25-prompt client pass has not been run against the exact candidate `C` and
-     staging deployment; Claude Desktop is still not run, and the existing claude.ai/ChatGPT
-     records belong to the earlier development Worker.
+  1. Claude Desktop has not been run (25 not run); full release verification still lists it
+     as an applicable client.
   2. Owner-selected oracle cases/answers are needed for the oracle comparison.
   3. Post-release logs/traces have not been queried and no rollback/restore drill has been
      run.

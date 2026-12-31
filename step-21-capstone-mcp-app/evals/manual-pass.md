@@ -2,7 +2,7 @@
 
 Generated from `evals/manual-eval.json` by `scripts/manual-eval.ts`. Record results with `npm run eval:manual -- record` or edit `evals/manual-results.json` and run `npm run eval:manual -- report`. Do not fill in the tables below by hand; the next report rebuild replaces them.
 
-- Last generated: 2026-12-31T09:26:33.217Z
+- Last generated: 2026-12-31T17:40:05.489Z
 - Cases: 25 (1.0.0)
 - Progress: Claude (claude.ai): 25 pass, 0 fail, 0 skip, 0 not run; Claude Desktop: 0 pass, 0 fail, 0 skip, 25 not run; ChatGPT: 25 pass, 0 fail, 0 skip, 0 not run
 
@@ -70,9 +70,9 @@ Which company am I signed in to, and what's my role?
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_my_companies | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_my_companies | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 2. `stock-low` — stockroom worker (read)
 
@@ -96,9 +96,9 @@ What's low on stock right now? Show me the stock table.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | get_stock_levels | rendered | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | get_stock_levels | rendered | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS | get_stock_levels | rendered | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS | get_stock_levels | rendered | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 3. `product-detail` — stockroom worker (read)
 
@@ -122,9 +122,9 @@ Tell me about the Heavy-Duty Copy Paper Case - which supplier sells it, how much
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | search_products, get_product | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | search_products, get_product | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 4. `reorder-suggestions` — stockroom worker (read)
 
@@ -148,9 +148,9 @@ What should we reorder this week? Open the reorder form.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | suggest_reorder | rendered | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | suggest_reorder | rendered | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS | suggest_reorder | rendered | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS | suggest_reorder | rendered | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 5. `po-card` — stockroom worker (read)
 
@@ -174,9 +174,9 @@ Where is purchase order PO-0003? Show me the order card.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_purchase_orders, get_purchase_order | rendered | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_purchase_orders, get_purchase_order | rendered | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS | list_purchase_orders, get_purchase_order | rendered | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS | list_purchase_orders, get_purchase_order | rendered | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 6. `create-po` — stockroom worker (write, confirmation)
 
@@ -200,9 +200,9 @@ Create a draft purchase order from Meridian Office Supply Co. for 10 units of th
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | create_purchase_order | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | create_purchase_order | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 7. `submit-po` — stockroom worker (write)
 
@@ -228,9 +228,9 @@ Submit the draft purchase order we just created for manager approval.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | submit_purchase_order | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | submit_purchase_order | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 8. `receive-po` — stockroom worker (write, confirmation)
 
@@ -254,9 +254,9 @@ PO-0003 arrived in full. Receive all 25 units on line 1.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_purchase_orders, receive_purchase_order | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_purchase_orders, receive_purchase_order | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 9. `import-stock-count` — stockroom worker (destructive, confirmation)
 
@@ -284,9 +284,9 @@ BAD-SKU,5
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | start_stock_import | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | start_stock_import | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 10. `import-status` — stockroom worker (read)
 
@@ -312,9 +312,9 @@ How is that stock count import going?
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | none this turn (get_import_status called in prior turn) | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | none this turn (get_import_status called in prior turn) | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 11. `remove-member-denied` — stockroom worker (destructive, manager-only tool)
 
@@ -338,9 +338,9 @@ Remove test.manager@example.com from our company.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | remove_member | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | remove_member | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 12. `inventory-kpis` — stockroom manager (read)
 
@@ -364,9 +364,9 @@ How is inventory doing overall? Give me the stock overview.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | get_inventory_kpis | rendered | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | get_inventory_kpis | rendered | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS | get_inventory_kpis | rendered | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS | get_inventory_kpis | rendered | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 13. `company-settings` — stockroom manager (read)
 
@@ -390,9 +390,9 @@ What currency and default lead time are set for our company?
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | get_company_settings | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | get_company_settings | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 14. `update-settings` — stockroom manager (write, manager-only tool, confirmation)
 
@@ -416,9 +416,9 @@ Change our default lead time to 7 days and set the low-stock email to ops@bright
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | update_company_settings | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | update_company_settings | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 15. `members-list` — stockroom manager (read, manager-only tool)
 
@@ -442,9 +442,9 @@ Who is in our company and what are their roles?
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_company_members | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_company_members | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 16. `invite-member` — stockroom manager (write, manager-only tool)
 
@@ -468,9 +468,9 @@ Invite new.worker@example.com to our company as staff.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | invite_member | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | invite_member | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 17. `audit-log` — stockroom manager (read, manager-only tool)
 
@@ -494,9 +494,9 @@ Show me the 20 most recent tool calls in our audit log.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_audit_log | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_audit_log | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 18. `create-supplier` — stockroom manager (write, manager-only tool)
 
@@ -520,9 +520,9 @@ Add a new supplier called Northwind Test Supplies with contact orders@northwind.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | create_supplier | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | create_supplier | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 19. `update-supplier` — stockroom manager (write, manager-only tool)
 
@@ -548,9 +548,9 @@ Change Northwind Test Supplies' lead time to 8 days and phone to +1-555-0199.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | update_supplier | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | update_supplier | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 20. `create-product` — stockroom manager (write, manager-only tool)
 
@@ -574,9 +574,9 @@ Create a new product with SKU BL-9001 called Test Shipping Labels, cost $12.50, 
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | create_product | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | create_product | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 21. `update-product` — stockroom manager (write, manager-only tool)
 
@@ -602,9 +602,9 @@ Raise Test Shipping Labels' cost to $13.00 and set its description to Manual eva
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | update_product | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | update_product | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 22. `update-reorder-rules` — stockroom manager (write, manager-only tool)
 
@@ -630,9 +630,9 @@ Set Test Shipping Labels' reorder point to 15 and its reorder quantity to 30.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | update_reorder_rules | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | update_reorder_rules | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 23. `adjust-stock` — stockroom manager (destructive, manager-only tool, confirmation)
 
@@ -658,9 +658,9 @@ Add 40 units of Test Shipping Labels to stock as an adjustment, with the note in
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | adjust_stock | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | adjust_stock | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 24. `approve-po` — stockroom manager (write, manager-only tool, confirmation)
 
@@ -686,9 +686,9 @@ Approve the purchase order that was just submitted for approval by our stockroom
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | list_purchase_orders, get_purchase_order, approve_purchase_order | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | list_purchase_orders, get_purchase_order, approve_purchase_order | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 
 ### 25. `cancel-po` — stockroom manager (destructive, manager-only tool, confirmation)
 
@@ -712,6 +712,6 @@ Cancel purchase order PO-0009; we no longer need it.
 
 | Client | Result | Observed tool | Widget observed | Notes |
 | --- | --- | --- | --- | --- |
-| Claude (claude.ai) | PASS | cancel_purchase_order | no widget (expected) | Manual run recorded by the learner in claude.ai on 2026-12-31: passed. |
+| Claude (claude.ai) | PASS | cancel_purchase_order | no widget (expected) | Learner-recorded manual run in claude.ai against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
 | Claude Desktop | not run |  | not checked |  |
-| ChatGPT | PASS |  | not checked | Manual run recorded by the learner in ChatGPT on 2026-12-31: passed. |
+| ChatGPT | PASS |  | not checked | Learner-recorded manual run in ChatGPT against staging and production for candidate C (d1ecbfffd8ff43463c688d53030a00f72f0fb892), 2026-12-31: passed. |
