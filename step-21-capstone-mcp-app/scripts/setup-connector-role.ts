@@ -58,6 +58,7 @@ const BUSINESS_TABLES = [
   "audit_log",
   "imports",
   "import_rows",
+  "import_batches",
 ] as const;
 
 const APPEND_ONLY_TABLES = [
@@ -80,6 +81,7 @@ const TABLE_PRIVILEGES: ReadonlyArray<{ table: string; allowed: readonly string[
   { table: "audit_log", allowed: ["SELECT", "INSERT"] },
   { table: "imports", allowed: ["SELECT", "INSERT", "UPDATE"] },
   { table: "import_rows", allowed: ["SELECT", "INSERT"] },
+  { table: "import_batches", allowed: ["SELECT", "INSERT", "UPDATE"] },
 ];
 const CHECKED_PRIVILEGES = ["SELECT", "INSERT", "UPDATE", "DELETE", "TRUNCATE"] as const;
 
@@ -236,10 +238,11 @@ async function main() {
     `GRANT SELECT, INSERT ON public.purchase_order_events TO ${role}`,
     `GRANT SELECT, INSERT ON public.audit_log TO ${role}`,
 
-    // CSV stock imports: the producer records and updates an import; the consumer appends
-    // each row's final outcome. Neither table gets DELETE.
+    // CSV stock imports: the producer records and updates an import and its batch payloads;
+    // the consumer appends each row's final outcome. None of these tables gets DELETE.
     `GRANT SELECT, INSERT, UPDATE ON public.imports TO ${role}`,
     `GRANT SELECT, INSERT ON public.import_rows TO ${role}`,
+    `GRANT SELECT, INSERT, UPDATE ON public.import_batches TO ${role}`,
 
     // Migration bookkeeping is for the owner only.
     `REVOKE ALL ON public._migrations FROM ${role}`,
