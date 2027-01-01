@@ -54,11 +54,12 @@ describe("security headers", () => {
 describe("the widget manifest", () => {
   const names = Object.keys(WIDGET_HTML).sort() as WidgetName[];
 
-  it("builds exactly the five widgets this step ships", () => {
+  it("builds exactly the six widgets this step ships", () => {
     expect(names).toEqual([
       "kpi-card",
       "order-form",
       "orders-table",
+      "plan-card",
       "sales-chart",
       "task-status",
     ]);

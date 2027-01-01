@@ -103,12 +103,13 @@ function lookup(hostname: string, rawOptions: LookupOptions | number | LookupCal
   }
 
   const attempt = (index: number): void => {
-    realLookup(hostname, options, (error, address, family) => {
+    // Always ask for every address so the cache can answer both lookup shapes and Node's
+    // Happy Eyeballs can fall back to another Neon IP when one is slow or unreachable.
+    realLookup(hostname, { ...options, all: true }, (error, address, family) => {
       if (!error) {
-        // With `all` the callback carries an array; otherwise a single address.
         const addresses = Array.isArray(address) ? address : [{ address, family: family ?? 4 }];
         cache.set(key, { addresses, expires: Date.now() + CACHE_TTL_MS });
-        callback(null, address, family);
+        deliver(addresses, options, callback);
         return;
       }
       if (!TRANSIENT.has(error.code ?? "")) {
