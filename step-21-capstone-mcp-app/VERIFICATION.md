@@ -3,9 +3,11 @@
 **Record status: DRAFT — candidate commit `C` (`d1ecbfffd8ff43463c688d53030a00f72f0fb892`) is
 committed, staging and production are deployed from `C` via workflow run `53003683654`, and the
 automated CI checks below passed at `C`. The 25-prompt manual client pass in claude.ai and
-ChatGPT against staging and production is learner-recorded for `C`; Claude Desktop, oracle
-comparison, rollback drill, post-release observation and reviewer sign-off are still open; this
-file is not a completed release verification and does not claim reviewer approval.**
+ChatGPT against staging and production is learner-recorded for `C`. The rollback/restore drill
+passed for the staging Worker and a Neon copy branch (2026-12-31 UTC); production cutover
+(Hyperdrive repoint) and production Worker rollback were not tested. Claude Desktop, oracle
+comparison, post-release observation and reviewer sign-off are still open; this file is not a
+completed release verification and does not claim reviewer approval.**
 
 This record follows the check definitions, status vocabulary and `C`/`D` convention in
 [`docs/agentic-app-verification.md`](../docs/agentic-app-verification.md). Use these result
@@ -119,7 +121,7 @@ no resources in earlier steps were changed.
 | Oracle comparison (owner-collected answers vs app-side staging results) | NOT RUN | Section 5 procedure; owner chooses oracle cases and works out answers independently | Owner oracle cases/answers not supplied |
 | Logs, traces and post-release observation | NOT RUN | `wrangler.jsonc` / `cloudflare.config.ts` observability; manual Workers Logs query | Config exists and observability contract tests passed at `C`; no post-release logs/traces queried and no observation record |
 | Production deploy | PASS | Manual `Step 21 production` workflow (`.github/workflows/step-21-production.yml`) job `Deploy step 21 production` | Run [53003683654](https://github.com/mahnooransari78/learn-mcp/actions/runs/53003683654) at `C` concluded `success`; version `454e1518-e63c-49b2-a59d-e034cad05713` deployed 2026-12-31T17:05:58Z; `/mcp` HTTP 401 and OAuth discovery HTTP 200 verified |
-| Rollback record / drill | NOT RUN | Rollback plan in `NOTES.md`; Neon backup branch `backup-before-0005` | Plan documented and backup branch exists; no rollback or restore drill has been run |
+| Rollback record / drill | PASS (staging + DB copy); NOT RUN (production cutover) | `wrangler rollback` on `learn-mcp-step-21-staging`; Neon copy branch `drill-restore-0005` from `backup-before-0005`; `src/db/migrate.ts` | **2026-12-31 UTC — staging Worker:** live version A `3db088d2-0e64-4bd7-b640-9a06f95198f0` (deployment `2026-12-31T17:49:29.579Z`) rolled back to earlier version B `f8725627-f945-4dde-8c49-2b87914163d1` at `2026-12-31T18:05:56.674Z` (`/mcp` HTTP 401, `/.well-known/oauth-protected-resource/mcp` HTTP 200), then rolled forward to A at `2026-12-31T18:07:30.640Z` (both checks 401/200) and confirmed live. **Database copy:** created `drill-restore-0005` (`br-damp-river-bov1w8pa`) from `backup-before-0005` (`br-fancy-thunder-boytn3vs`) in Neon project `tiny-river-79786646` at `2026-12-31T18:08:45Z`; owner connection (`neondb_owner`, `neondb`, host `ep-delicate-frost-boycwzff-pooler.c-11.us-east-2.aws.neon.tech`) preflight showed `_migrations` `0001`–`0004` and no `import_batches`; applied `0005_import_batches.sql` on 2026-12-31 UTC (exact time not captured); post-check showed `_migrations` `0001`–`0005`, all 11 business tables with RLS enabled and forced, policy `import_batches_tenant` for `app_connector`, grants `SELECT`, `INSERT`, `UPDATE` only (no `DELETE` or `TRUNCATE`), and `app_connector` without `BYPASSRLS` or superuser. Deleted `drill-restore-0005` on 2027-01-01 UTC (exact time not captured); `backup-before-0005` and `step-21-production` remained present. **NOT RUN:** production cutover/restore of `step-21-production`, Hyperdrive repoint, production Worker rollback (only one production version exists), and client/eval checks during rollback |
 | Automated browser verification | NOT AVAILABLE | No browser automation exists in this repository | Must not be recorded as `PASS`; real-client verification is manual |
 
 ## 4. Manual browser and client verification
@@ -180,13 +182,15 @@ gate.
   verification, staging deploy, staging evaluation gate and production deploy; production
   `0005_import_batches.sql` is applied after backup branch `backup-before-0005`; production
   `/mcp` returns HTTP 401 and OAuth discovery returns HTTP 200; the learner recorded 25/25
-  passes in claude.ai and ChatGPT against staging and production for `C`.
+  passes in claude.ai and ChatGPT against staging and production for `C`; the rollback/restore
+  drill passed for the staging Worker and a Neon copy branch on 2026-12-31 UTC.
 - Open blockers for full release verification and submission:
   1. Claude Desktop has not been run (25 not run); full release verification still lists it
      as an applicable client.
   2. Owner-selected oracle cases/answers are needed for the oracle comparison.
-  3. Post-release logs/traces have not been queried and no rollback/restore drill has been
-     run.
+  3. Post-release logs/traces have not been queried; production cutover (Hyperdrive repoint)
+     and production Worker rollback remain untested (the 2026-12-31 drill covered only the
+     staging Worker and a Neon copy branch).
   4. Submission/capstone artifacts are incomplete: `CLIENT.md` is a draft with no client
      interview, live demo or acceptance-test results; no demo video link or project defence
      link is in `NOTES.md`; the existing `step-21-done` tag points to `C` before these
