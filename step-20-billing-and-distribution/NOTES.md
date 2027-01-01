@@ -2,6 +2,13 @@
 
 Live `/mcp` URL: https://learn-mcp-step-20.learn-mcp-steps.workers.dev/mcp
 
+## Progress — 2026-12-30
+
+### Done: full `npm test` passed
+- Stabilized the Node integration tests against the slow/flaky Neon connection: added `test/db-pool.ts` (preload that reuses pooled Postgres connections for `new Client(...)`, retries transient connect failures, and recovers stale sockets before a transaction starts) and wired it into the `test`, `test:offline` and `eval:retrieval` scripts; `test/dns-retry.ts` now caches all resolved Neon IPs so Node can fail over between them.
+- Updated `test/core-logic.worker.test.ts` for the six step-20 widgets (including `plan-card`).
+- **Full `npm test` passed on 2026-12-30:** widget and skill builds, all Node test suites, `test:worker` (Vitest), and `eval:retrieval`.
+
 ## Progress — 2026-12-29
 
 ### Deployed verification — 2026-12-29
@@ -77,13 +84,3 @@ Live `/mcp` URL: https://learn-mcp-step-20.learn-mcp-steps.workers.dev/mcp
   - Node: `test/tool-limit-guard.test.ts test/user-state-rate-limit.test.ts test/billing.test.ts test/listing-surface.test.ts test/confirmation.test.ts test/audit-log.test.ts` - 70 passed.
   - Worker: `vitest run test/monthly-rate-limit.worker.test.ts test/write-limit.worker.test.ts test/user-state.worker.test.ts test/billing.worker.test.ts` - 4 files, 17 tests passed; `confirmation.worker` and `report-tools.worker` - 10 tests passed; `registration.worker` - 7 tests passed.
 - Added `test/billing-upgrade.worker.test.ts` covering the hidden CSRF token/cookie, rejection of missing or mismatched tokens, acceptance from an external `Origin` for a valid token, and continued 401/403 enforcement for signed-out, member, and wrong-company sessions. Verified after the upgrade-page fix: `npm run typecheck` - passed; `test/billing-upgrade.worker.test.ts` and `test/billing.worker.test.ts` - 2 files, 5 tests passed; Node `test/billing.test.ts` and `test/listing-surface.test.ts` - 20 tests passed.
-
-### Left
-- Before actual directory submission, complete the blockers in `DISTRIBUTION.md` §6:
-  - Host the final privacy policy, terms, docs and support pages; create icons/logo.
-  - Verify widget layout/touch targets in Claude after deploy (plan-card upgrade now uses `app.openLink`; Worker origin declared as allowed link URI in `DISTRIBUTION.md`).
-  - Deploy the ChatGPT-listing `LISTING_SURFACE=chatgpt` profile as its own HTTPS deployment and run the 5 positive + 3 negative review cases (code and unit tests implemented locally).
-  - Capture Claude carousel screenshots (3–5 PNG ≥ 1000px, cropped to app response), the demo video for OpenAI, and provision the reviewer test account with seeded data/limit demo.
-  - Build the OpenAI plugin ZIP (`plugin.json`, `mcp.json`, icons), add the domain-verification route, complete OpenAI identity verification, enter reviewer credentials in the dashboard, and test all 5 positive + 3 negative cases.
-- Optional: add the remaining `/billing/upgrade` admin-redirect test and the at-limit `start_plan_checkout` exemption test; CSRF/CSP, missing/mismatched token, signed-out 401, member 403 and wrong-company 403 are covered in `test/billing-upgrade.worker.test.ts`.
-- Committed, tagged `step-20-done` and pushed to the fork; still submit the form once.
