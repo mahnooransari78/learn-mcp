@@ -24,8 +24,10 @@
     }
 ],
 "vars": {
+    // The Worker's public origin (no path, no trailing slash). Not a secret.
     "BETTER_AUTH_URL": "https://learn-mcp-step-04.learn-mcp-step01.workers.dev"
 }
-	// Secrets (never put these here): BETTER_AUTH_SECRET and BETTER_AUTH_URL.
-	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Secrets (never put these here): BETTER_AUTH_SECRET.
+	// Locally BETTER_AUTH_SECRET and BETTER_AUTH_URL come from .dev.vars; deployed,
+	// BETTER_AUTH_URL is the plain var above and BETTER_AUTH_SECRET goes in `wrangler secret put`.
 }
