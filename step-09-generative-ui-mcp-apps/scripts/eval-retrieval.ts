@@ -248,7 +248,7 @@ async function runTestEmbedderEval(evalSet: EvalSet): Promise<EvalResult[]> {
 
     const results: EvalResult[] = [];
     for (const question of evalSet.questions) {
-      results.push(await evaluateQuestion(client, question, null));
+      results.push(await evaluateQuestion(client as unknown as Client, question, null));
     }
     return results;
   } finally {
@@ -271,7 +271,7 @@ async function runRealModelEval(evalSet: EvalSet): Promise<EvalResult[]> {
     for (const question of evalSet.questions) {
       const client = await pool.connect();
       try {
-        results.push(await evaluateQuestion(client, question, realAi));
+        results.push(await evaluateQuestion(client as unknown as Client, question, realAi));
       } finally {
         client.release();
       }
