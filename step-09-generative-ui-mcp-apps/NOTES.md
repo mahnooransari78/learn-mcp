@@ -58,10 +58,23 @@ Client matrix. "Passed" means I saw it, dated. Everything else is still open.
 | Empty state (company with no orders) | To test | To test | To test |
 | Text-only fallback is correct | n/a | n/a | To test |
 
-Not tested yet: everything in Claude Desktop and everything in ChatGPT.
+The 2026-12-08 pass covered Claude web. A full pass was repeated in Claude and ChatGPT on
+2027-01-02 (see the client testing record below).
 
 In Claude web the table, the chart and the form all rendered, and the form save wrote `Po-01`
 (2026-12-07, $1,299.89) to Neon, so the submit reached `create_order` through the host.
+
+## Client testing (2027-01-02)
+
+All step-09 tests passed in **Claude** and **ChatGPT** connected to the live `/mcp` URL above:
+
+- Orders table widget renders and paginates.
+- Sales chart widget renders for month, product and customer totals.
+- Order form widget renders and saves an order through `create_order`.
+- Tool descriptions route each prompt to the correct widget.
+- Widget content stays within the signed-in company, and tool callbacks re-check the
+  caller's company.
+- Claude and ChatGPT both render the widgets and handle the tool replies correctly.
 
 
 ## Test data
