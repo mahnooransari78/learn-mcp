@@ -65,6 +65,17 @@ and tenant context of the current request, so no skill content is shared between
   Worker runtime: the shared skill is static text, the per-company skill is rendered from a value, and
   the wire test uses an in-memory transport with a fake playbook reader.
 
+## Client testing (2027-01-02)
+
+All step-10 tests passed in **Claude** and **ChatGPT** connected to the live `/mcp` URL above:
+
+- The shared `monthly-sales-review` skill loaded and guided the monthly review with the
+  correct tools and widgets.
+- The per-company `company-playbook` skill was listed and served only to its own company.
+- Sales tools and widgets returned correct results in both clients.
+- Skill loading, tool callbacks and tenant-scoped responses worked correctly in Claude
+  and ChatGPT.
+
 ## Client support
 
 Skills over MCP (`io.modelcontextprotocol/skills`) is Beta. Anthropic announced public beta support in
