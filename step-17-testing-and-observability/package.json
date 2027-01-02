@@ -41,7 +41,9 @@
         "db:migrate:remote": "wrangler d1 migrations apply DB --remote"
     },
     "dependencies": {
+        "@better-auth/cimd": "1.7.29",
         "@better-auth/mcp": "1.7.29",
+        "@better-auth/oauth-provider": "1.7.29",
         "@better-auth/sso": "1.7.29",
         "@modelcontextprotocol/ext-apps": "2.0.4",
         "@modelcontextprotocol/server": "2.4.0",
