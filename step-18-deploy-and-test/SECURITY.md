@@ -149,12 +149,12 @@ Every way an attacker can reach code or data.
 | **SSRF** | The server fetches a URL an attacker controls (webhooks, SSO discovery) | One address policy (`src/safe-fetch-url.ts`) refuses non-https, credentials in the URL, non-443 ports, IP literals and internal hostnames, and is applied when a subscription is stored, again at delivery, and to the SSO issuer/discovery endpoint; webhook `fetch` uses `redirect: "manual"` | Present |
 | **State handle hijacking** | A server-side handle (draft, report, task, subscription) is guessed or replayed | Handles are UUIDs scoped by company+user in SQL; DO names and KV keys are tenant-built; report and import lookups filter on the caller | Partial |
 | **Token theft** | A stolen access/refresh token is replayed | 1-hour access tokens, 7-day refresh, `refreshTokenReuseInterval: 0`, secure cookies, tokens never logged | Present |
-| **Open redirection** | The authorization response is sent to an attacker's URL | Dynamic registration accepts only Claude/ChatGPT callbacks (plus loopback in local dev); consent redirects come from Better Auth | Present |
+| **Open redirection** | The authorization response is sent to an attacker's URL | CIMD and dynamic registration accept only the Claude/ChatGPT metadata, JWKS and callback allowlist (loopback only in local dev); consent redirects come from Better Auth | Present |
 | **Mix-up attack** | A client is tricked into sending a code to the wrong authorization server | One authorization server; audience-bound tokens; `resource` set to this server's `/mcp` | Present |
 | **Localhost redirect impersonation** | A malicious local app claims a loopback callback | Loopback callbacks are accepted **only** when the Worker itself runs on localhost | Present |
 | **Scope minimization** | A token grants more than the task needs | Three task scopes (`sales:read`, `sales:write`, `admin:members`) enforced per tool; a token with the wrong scope gets a 403 `insufficient_scope` before the tool runs; role checks stay as the second guard | Present |
 | **Authorization server abuse** | Mass client registration or token requests | Better Auth rate limits per IP: register 10/h, authorize 100/h, token 50/h, sign-in 10/min | Present |
-| **CIMD trust** | Trusting a client metadata document blindly | CIMD is not implemented, enabled or advertised and is deferred; no client metadata document is fetched or trusted. Clients register through dynamic client registration with a pinned callback allowlist | Present (DCR only; CIMD unsupported) |
+| **CIMD trust** | Trusting a client metadata document blindly | CIMD is implemented and advertised through `@better-auth/cimd` (`client_id_metadata_document_supported: true`), restricted to the exact Claude and ChatGPT metadata and JWKS URLs: HTTPS only, no credentials/ports/query/fragment, host and path checked before fetch, redirects refused except 304, 5-second timeout, 5 KiB metadata / 64 KiB JWKS caps, and the fetched document's redirect URIs must pass the same allowlist. Dynamic registration stays as a fallback with the pinned callback allowlist | Present |
 
 ---
 
@@ -600,9 +600,16 @@ asserts it appears as `&lt;img…`, never as an element.
 redirect.
 
 **Existing controls.**
-- CIMD is not implemented, enabled or advertised, and is deferred. Authorization-server discovery
-  publishes `registration_endpoint` for dynamic client registration and does not publish
-  `client_id_metadata_document_supported`.
+- CIMD is implemented and enabled through `@better-auth/cimd` (`metadataProfile:
+  "mcp-2026-07-28"`), and authorization-server discovery advertises
+  `client_id_metadata_document_supported: true` alongside `registration_endpoint` for dynamic
+  registration. `src/auth/cimd.ts` allows only the exact Claude and ChatGPT metadata document URLs
+  and matching JWKS URLs: HTTPS only, no credentials, ports, query strings or fragments; the host
+  and path are checked before fetching; redirects are refused except 304 revalidation; fetches
+  time out after 5 seconds and are capped at 5 KiB for metadata and 64 KiB for JWKS; and the
+  fetched document's `redirect_uris` and `post_logout_redirect_uris` must pass the same allowlist
+  as dynamic registration. No DNS pinning is performed (Workers `fetch` cannot pin an address);
+  the allowlist and the no-redirect, time and size bounds are the mitigation.
 - Dynamic registration is refused unless every redirect URI is a known Claude/ChatGPT callback, or
   (local dev only) a loopback URI with no credentials or fragment.
 - ChatGPT's per-connector callback is matched by prefix plus a strict id pattern.
@@ -620,14 +627,18 @@ redirect.
   person's consent and the per-tool scope checks. Per-client scope tuning is out of scope (section 8).
 
 **Proved by** `test/oauth-hardening.worker.test.ts`: through the real app and real D1 it checks the
-discovery metadata, drives `POST /api/auth/oauth2/register` for accepted callbacks and refused
-disallowed, empty, malformed, non-string and mixed redirect URI lists (including the
-loopback-only-on-localhost rule), and verifies each per-IP limit engages on repeated calls from one
-IP while another IP still gets through: registration (10/hour, refused attempts included),
-authorization (100/hour), token (50/hour) and email sign-in (10/minute).
-`test/auth-gate.test.ts` pins the pure callback allowlist and loopback predicate and the
-tenant-id/tenant-key helpers; `test/scopes.worker.test.ts` proves the missing-token and
-unforgeable-token 401s.
+discovery metadata (including `client_id_metadata_document_supported: true`), drives
+`POST /api/auth/oauth2/register` for accepted callbacks and refused disallowed, empty, malformed,
+non-string and mixed redirect URI lists (including the loopback-only-on-localhost rule), and
+verifies each per-IP limit engages on repeated calls from one IP while another IP still gets
+through: registration (10/hour, refused attempts included), authorization (100/hour), token
+(50/hour) and email sign-in (10/minute).
+`test/cimd.test.ts` covers the CIMD URL allowlist and transport (accepted and refused metadata and
+JWKS URLs, redirect refusal, size caps, timeout and redirect URI policy); `test/real-auth.test.ts`
+covers CIMD acceptance for Claude and ChatGPT metadata documents, refusal of disallowed redirect
+URIs and `client_id` hosts, and the discovery flag. `test/auth-gate.test.ts` pins the pure callback
+allowlist and loopback predicate and the tenant-id/tenant-key helpers; `test/scopes.worker.test.ts`
+proves the missing-token and unforgeable-token 401s.
 
 ---
 
@@ -939,7 +950,7 @@ file that does not exist, or a file with no test case fails the suite.
 | R8 | Errors reach a log or a model only through `safeErrorMessage`/`safeErrorDetails`; admin tools log safe identifiers; the audit table stores no arguments or output; event payloads omit contact detail; schema discovery is admin-only | `test/secret-hygiene.test.ts`, `test/audit-log.test.ts`, `test/scopes.worker.test.ts` |
 | R9 | Admin-only, confirmed, and the issuer and discovery endpoint must pass the URL policy; failures log no provider message or client secret. An issuer allowlist and domain proof remain out of scope | `test/sso-url-safety.test.ts` |
 | R10 | React widgets, no dangerous HTML APIs, every free-text value through `displayText()`; a hostile name renders as text | `test/injection.test.ts` |
-| R11 | CIMD is not implemented or advertised and is deferred; dynamic registration accepts only the Claude/ChatGPT callbacks (loopback only in local dev) and grants the configured challenge scopes; tokens are audience-bound; the client sees the callback host; register, authorize, token and email sign-in endpoints are rate limited per IP | `test/oauth-hardening.worker.test.ts`, `test/auth-gate.test.ts`, `test/scopes.worker.test.ts` |
+| R11 | CIMD is implemented and advertised (`client_id_metadata_document_supported: true`) with only the exact Claude/ChatGPT metadata and JWKS URLs allowed (HTTPS, no redirects except 304, bounded time and size, redirect allowlist on the fetched document); dynamic registration remains as a fallback and accepts only the Claude/ChatGPT callbacks (loopback only in local dev) and grants the configured challenge scopes; tokens are audience-bound; the client sees the callback host; register, authorize, token and email sign-in endpoints are rate limited per IP | `test/oauth-hardening.worker.test.ts`, `test/auth-gate.test.ts`, `test/scopes.worker.test.ts` |
 | R12 | The consumer re-validates the body against the catalog and the event id against its company, re-checks membership, writes idempotently, and puts repeated failures on the dead-letter queue | `test/events-catalog.test.ts`, `test/events-consumer.test.ts`, `test/events-webhook.test.ts` |
 | R13 | A subscription lives in the caller's own Durable Object under a tenant-built name, the company index holds no secret, payloads omit contact and line detail, delivery is signed, TTLs bound subscriptions, and `events/*` spends the caller's budget | `test/events-register.test.ts`, `test/events-webhook.test.ts`, `test/events-consumer.test.ts` |
 | R14 | An append-only, RLS-protected `audit_log` with company, user, request id, tool, time, outcome and duration; admins read only their company; a failed insert never turns a working tool call into an error | `test/audit-log.test.ts` |
@@ -961,4 +972,5 @@ Entries dated before 2026-12-20 were inherited from the step 16 version of this 
 | 2026-12-13 | Prompt 6: per-user read (120/min) and AI (30/min) windows beside the write window (20/min), applied to tools by the audit guard and to `events/*`, `tasks/*`, `resources/*` and `skills/*` by `installProtocolGuards` (`src/protocol-limit.ts`), failing closed when the Durable Object cannot answer; the append-only, RLS-protected `audit_log` table (`db/migrations/0017_audit_log.sql`) with an admin `list_audit_log` tool, no arguments or output stored; safe error helpers (`safeErrorMessage`/`safeErrorDetails`) adopted by the admin tools, the migration script and the embedding failure path; a secret inventory and rotation runbook as section 9; proved by `test/user-state-rate-limit.test.ts`, `test/tool-limit-guard.test.ts`, `test/protocol-limit.test.ts`, `test/protocol-limit.worker.test.ts`, `test/secret-hygiene.test.ts` and `test/audit-log.test.ts`; R7, R8, R9, R13, R14, the defense-in-depth table and section 10 updated. |
 | 2026-12-13 | Prompt 7: one named proof per risk and the proof register (section 11). Added the SSRF address policy test (`test/safe-fetch-url.test.ts`), the SSO URL test (`test/sso-url-safety.test.ts`), the dependency-pin test (`test/dependency-pins.test.ts`) and the accepted lost-event test (`test/events-availability.test.ts`); moved `describe_schema` behind both the `admin:members` scope and an admin role check, with tests in `test/scopes.worker.test.ts`; added `test/security-risk-register.test.ts` to keep this document's register complete; pinned the last ranged runtime dependency (`ws` 8.21.0); added the four new files to `npm test`; R2, R5, R8, R9, R11, R12, R13, R15, R16 and section 10 updated. |
 | 2026-12-14 | Audit hardening: the two-call fallback is audited as `confirmation_required` instead of `ok`; `start_sales_report` (`REPORT`) and `embed_products` (`EMBED`) now ask before paid background compute or Workers AI credit is spent; `/mcp` validates a present `Origin` against this server while still accepting the absent header non-browser clients send; real-key token tests cover a wrong audience, a wrong issuer, an expired token and a missing `azp`; oversized and malformed tool input is covered by a table test; R4 and the summary table updated. |
-| 2026-12-20 | Step 18 security consistency review: documented that CIMD is not implemented, advertised or enabled and is deferred, while dynamic registration remains active; added real-route tests (`test/oauth-hardening.worker.test.ts`) for the discovery metadata, accepted and refused registration callbacks (including empty, malformed, non-string and mixed lists), and the per-IP OAuth and sign-in rate limits; corrected the R11 proof claims, the registration scope comment, the JWKS minting wording, the step 18 document identity and the inherited review-log note. |
+| 2026-12-20 | Step 18 security consistency review: documented the pre-CIMD state at that time (CIMD support was added on 2027-01-02), while dynamic registration remained active; added real-route tests (`test/oauth-hardening.worker.test.ts`) for the discovery metadata, accepted and refused registration callbacks (including empty, malformed, non-string and mixed lists), and the per-IP OAuth and sign-in rate limits; corrected the R11 proof claims, the registration scope comment, the JWKS minting wording, the step 18 document identity and the inherited review-log note. |
+| 2027-01-02 | Updated the threat model to match the code: CIMD is implemented in `src/auth/auth.ts` and `src/auth/cimd.ts`, discovery advertises `client_id_metadata_document_supported: true`, and only the exact Claude/ChatGPT metadata and JWKS URLs are accepted. Verified with local Vitest suites only; no live deployed client sign-in was run. |
