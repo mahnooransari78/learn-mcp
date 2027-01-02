@@ -49,7 +49,10 @@ export function createApp(makeDeps: (env: Env) => RequestDeps, mcp: StatelessMcp
         // Most likely BETTER_AUTH_URL or BETTER_AUTH_SECRET is missing. Say so in the logs,
         // not to the caller.
         console.error("The Worker is misconfigured:", error);
-        return jsonError(500, "server_misconfigured", "The server is not configured. Check the Worker's logs.");
+        return withSecurityHeaders(
+          jsonError(500, "server_misconfigured", "The server is not configured. Check the Worker's logs."),
+          { includeHSTS },
+        );
       }
 
       if (pathname === "/mcp") {
@@ -81,12 +84,12 @@ export function createApp(makeDeps: (env: Env) => RequestDeps, mcp: StatelessMcp
       }
 
       if (isPagePath(pathname) && request.method === "GET") {
-        // renderPage already sets CSP and security headers
-        return renderPage(pathname);
+        // renderPage sets the page's own CSP; withSecurityHeaders fills in the shared headers.
+        return withSecurityHeaders(renderPage(pathname), { includeHSTS });
       }
 
       if (pathname === "/") {
-        const response = new Response("Stockroom sales assistant MCP server (step 12). Add it to Claude or ChatGPT as a connector at /mcp.\n", {
+        const response = new Response("Stockroom sales assistant MCP server (step 12). Add it to your MCP client as a connector at /mcp.\n", {
           headers: { "content-type": "text/plain; charset=utf-8" },
         });
         return withSecurityHeaders(response, { includeHSTS });
