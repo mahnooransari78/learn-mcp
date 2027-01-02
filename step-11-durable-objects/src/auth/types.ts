@@ -21,6 +21,5 @@ export interface AuthLike {
   $context: Promise<{ adapter: AdapterLike }>;
   api: {
     createOrganization(args: { body: { name: string; slug: string; userId: string } }): Promise<{ id: string } | null>;
-    listOrganizations(args: { headers: Headers }): Promise<{ id: string }[]>;
   };
 }

@@ -20,10 +20,16 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Apply the tenants migration to D1 before Worker tests run, so routeTenant can read
+    // the control-plane table instead of failing closed with tenant_route.lookup_failed.
+    setupFiles: ["./test/worker-setup.ts"],
     // Only the tests written for the Workers runtime. The other test files use Node's
     // test runner and are listed in the package.json test script.
     include: [
       "test/auth-gate.test.ts",
+      "test/cimd.test.ts",
+      "test/real-auth.test.ts",
+      "test/security-headers.test.ts",
       "test/sign-out.test.ts",
       "test/**/*.worker.test.ts",
     ],

@@ -73,6 +73,16 @@ Checked on 2026-12-09, because an earlier run of 25 calls had all been accepted:
 | Rate limit refuses call 21 with the retry time | Passed 2026-12-09 | To test | Passed 2026-12-09 |
 | Read tools keep working while the limit is active | Passed 2026-12-09 | To test | To test |
 
+### Full client pass (2027-01-02)
+
+All step-11 tests passed in **Claude** and **ChatGPT** connected to the live `/mcp` URL
+above:
+
+- Draft built over several messages and read back with `view_draft`.
+- `clear_draft` cleared the draft and `submit_draft` saved the order.
+- The rate limit refused call 21 with the retry time.
+- Read tools kept working while the limit was active.
+
 ### The rate-limit run (2026-12-09, Claude)
 
 - 25 calls in one burst: **20 succeeded, calls 21–25 were all refused** with the same message, and the
