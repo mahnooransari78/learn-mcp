@@ -321,7 +321,7 @@ These steps assume a new bespoke deployment for one client. Step 21 currently ha
 - Email/password sign-in only; no SSO, no email verification required, and no password-reset email flow or UI because no mail provider is configured.
 - `invite_member` creates a pending D1 invitation only; there is no accept-invitation page, so staff onboarding is operator-assisted (insert D1 `member` rows) as described above.
 - There is no UI to create or rename companies or to switch company while connected: first sign-in auto-creates a personal company, `/select-company` chooses among memberships at connection time, and there is deliberately no switch-company tool. Operators rename organizations via the Better Auth API/D1.
-- Dynamic client registration is restricted to Claude and ChatGPT callback URIs (allowlist in `src/auth/redirects.ts`); other MCP clients need the allowlist updated.
+- Client registration supports Client ID Metadata Documents (CIMD) through `@better-auth/cimd`, advertised as `client_id_metadata_document_supported: true`; only the exact Claude and ChatGPT metadata and JWKS URLs are allowed (`src/auth/cimd.ts`). Dynamic client registration remains as a fallback and is restricted to Claude and ChatGPT callback URIs (allowlist in `src/auth/redirects.ts`); other MCP clients need the allowlist updated.
 - OAuth endpoints have Better Auth rate limits (register 10/hour, authorize 100/hour, token 50/hour, sign-up 10/hour, sign-in 10/minute) stored in D1.
 
 **Rate limiting and usage controls:**

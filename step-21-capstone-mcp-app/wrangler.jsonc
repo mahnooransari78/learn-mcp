@@ -85,7 +85,7 @@
 	},
 	"vars": {
 		// Better Auth builds OAuth callback URLs and checks Origin headers against this
-		// origin. Locally .dev.vars overrides it with http://localhost:8787.
+		// origin. Locally .dev.vars overrides it with http://localhost:8787. Not a secret.
 		"BETTER_AUTH_URL": "https://learn-mcp-step-21.learn-mcp-step21.workers.dev"
 	},
 	// Workers Logs and traces (step 17, prompt 5). One JSON object per tool call is written
@@ -110,8 +110,9 @@
 		}
 	}
 	// Secrets (never put these here): BETTER_AUTH_SECRET and MCP_CONFIRMATION_SECRET.
-	// Locally they come from .dev.vars; deployed, from `cf workers secrets update` or
-	// `cf deploy --secrets-file` (see cloudflare.config.ts).
+	// Locally BETTER_AUTH_SECRET, BETTER_AUTH_URL and the database URLs come from .dev.vars;
+	// deployed, BETTER_AUTH_URL is the plain var above, and the secrets go in
+	// `cf workers secrets update` or `cf deploy --secrets-file` (see cloudflare.config.ts).
 	// wrangler.jsonc drives local `wrangler dev` and Vitest; `cf` deploys from
 	// cloudflare.config.ts, whose development mode mirrors these same resources.
 	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
