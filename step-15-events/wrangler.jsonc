@@ -133,10 +133,12 @@
 		]
 	},
 	"vars": {
+		// The Worker's public origin (no path, no trailing slash). Not a secret.
 		"BETTER_AUTH_URL": "https://learn-mcp-step-15.learn-mcp-steps.workers.dev"
 	}
 	// Secrets (never put these here): BETTER_AUTH_SECRET and ENTERPRISE_APP_DATABASE_URL.
-	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Locally BETTER_AUTH_SECRET, BETTER_AUTH_URL and the database URLs come from .dev.vars; deployed,
+	// BETTER_AUTH_URL is the plain var above, and the secrets go in `wrangler secret put`.
 	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
 	// points HYPERDRIVE at APP_DATABASE_URL and the enterprise fallback at
 	// ENTERPRISE_APP_DATABASE_URL (the step-12 connector roles) from .dev.vars.
