@@ -10,7 +10,7 @@
 		{
 			"binding": "DB",
 			"database_name": "learn-mcp-step-08-auth",
-			"database_id": "4f23760b-6c79-48af-b16a-cbbb4c699b63",
+			"database_id": "8901b100-5fcf-43b4-8b40-87d00935f27a",
 			"migrations_dir": "migrations"
 		}
 	],
@@ -18,7 +18,7 @@
 	"kv_namespaces": [
 		{
 			"binding": "SETTINGS_CACHE",
-			"id": "9fe9d99df34c41a3b676c09327ae4413"
+			"id": "6996e7a696f848349820c8d399f50e7a"
 		}
 	],
 	// Production database access goes through Hyperdrive, using the least-privilege
@@ -30,11 +30,11 @@
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",
-			"id": "726403076405449399f09a37356743e7"
+			"id": "dd43b06852db4683b9972bf3f125626d"
 		},
 		{
 			"binding": "HYPERDRIVE_ENTERPRISE",
-			"id": "22936ab24c5d4391a1ed961093b8b174"
+			"id": "53b375dae11c4ccf986643911222b968"
 		}
 	],
 	// Workers AI binding for generating embeddings with bge-m3.
@@ -44,10 +44,12 @@
 		"binding": "AI"
 	},
 	"vars": {
-		"BETTER_AUTH_URL": "https://learn-mcp-step-08.learn-mcp-step01.workers.dev"
+		// The Worker's public origin (no path, no trailing slash). Not a secret.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-08.learn-mcp-step21.workers.dev"
 	}
 	// Secrets (never put these here): BETTER_AUTH_SECRET and DATABASE_URL.
-	// Locally they come from .dev.vars; deployed, from `wrangler secret put`.
+	// Locally BETTER_AUTH_SECRET, BETTER_AUTH_URL and DATABASE_URL come from .dev.vars; deployed,
+	// BETTER_AUTH_URL is the plain var above, and the secrets go in `wrangler secret put`.
 	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
 	// points HYPERDRIVE at APP_DATABASE_URL and HYPERDRIVE_ENTERPRISE at
 	// ENTERPRISE_APP_DATABASE_URL (the step-07 connector roles) from .dev.vars.

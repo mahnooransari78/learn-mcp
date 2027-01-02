@@ -1,6 +1,18 @@
 # Step 08: Semantic Search with pgvector — Notes
 
-Live `/mcp` URL: _not deployed yet_
+Live `/mcp` URL: https://learn-mcp-step-08.learn-mcp-step21.workers.dev/mcp
+
+## Client testing (Claude and ChatGPT)
+
+On 2027-01-02 all test prompts in `TEST-PROMPTS.md` (Tests 1–7) passed in both
+**Claude** and **ChatGPT** connected to the live `/mcp` URL above:
+
+- Policy questions returned cited passages with document and line numbers.
+- Off-topic questions abstained.
+- Product search by meaning returned relevant products.
+- Same question in different companies returned each company's own rules (tenant isolation).
+- Natural-language, multiple-passage and abstention-boundary tests passed.
+- Cross-client testing checklist passed in both Claude and ChatGPT.
 
 ## Retrieval evaluation (Part 7)
 
