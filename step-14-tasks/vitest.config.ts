@@ -24,6 +24,9 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Apply the tenants migration to D1 before Worker tests run, so routeTenant can read
+    // the control-plane table instead of failing closed with tenant_route.lookup_failed.
+    setupFiles: ["./test/worker-setup.ts"],
     // Several tests make 20 back-to-back MCP calls through workerd to prove the write
     // limiter. That is more than Vitest's 5-second default allows on a loaded machine, so
     // give every Worker test a realistic ceiling; a real hang still fails the run.
@@ -32,6 +35,9 @@ export default defineConfig({
     // test runner and are listed in the package.json test script.
     include: [
       "test/auth-gate.test.ts",
+      "test/cimd.test.ts",
+      "test/real-auth.test.ts",
+      "test/security-headers.test.ts",
       "test/sign-out.test.ts",
       "test/**/*.worker.test.ts",
     ],
