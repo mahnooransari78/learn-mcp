@@ -136,6 +136,7 @@
 		]
 	},
 	"vars": {
+		// The Worker's public origin (no path, no trailing slash). Not a secret.
 		"BETTER_AUTH_URL": "https://learn-mcp-step-19.learn-mcp-steps.workers.dev",
 		// The development queue names. cloudflare.config.ts supplies each environment's own
 		// names as the same vars, so queue routing works in development, staging and production.
@@ -164,8 +165,9 @@
 		}
 	}
 	// Secrets (never put these here): BETTER_AUTH_SECRET, MCP_CONFIRMATION_SECRET and
-	// ENTERPRISE_APP_DATABASE_URL. Locally they come from .dev.vars; deployed, from
-	// `cf workers secrets update` or `cf deploy --secrets-file` (see cloudflare.config.ts).
+	// ENTERPRISE_APP_DATABASE_URL. Locally BETTER_AUTH_SECRET, BETTER_AUTH_URL and the database
+	// URLs come from .dev.vars; deployed, BETTER_AUTH_URL is the plain var above, and the secrets
+	// go in `cf workers secrets update` or `cf deploy --secrets-file` (see cloudflare.config.ts).
 	// wrangler.jsonc drives local `wrangler dev` and Vitest; `cf` deploys from
 	// cloudflare.config.ts, whose development mode mirrors these same resources.
 	// Local Hyperdrive has no pool or cache of its own. scripts/dev-with-hyperdrive.mjs
