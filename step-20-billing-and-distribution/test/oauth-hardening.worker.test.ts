@@ -93,7 +93,7 @@ async function register(
 }
 
 describe("OAuth discovery metadata", () => {
-  it("advertises dynamic registration and does not advertise CIMD", async () => {
+  it("advertises dynamic registration and CIMD", async () => {
     for (const path of [
       "/.well-known/oauth-authorization-server/api/auth",
       "/api/auth/.well-known/oauth-authorization-server",
@@ -103,7 +103,7 @@ describe("OAuth discovery metadata", () => {
       expect(response.status, path).toBe(200);
       const metadata = (await response.json()) as Record<string, unknown>;
       expect(metadata.registration_endpoint, path).toBe("http://localhost/api/auth/oauth2/register");
-      expect(metadata, path).not.toHaveProperty("client_id_metadata_document_supported");
+      expect(metadata.client_id_metadata_document_supported, path).toBe(true);
     }
   }, TIMEOUT);
 });

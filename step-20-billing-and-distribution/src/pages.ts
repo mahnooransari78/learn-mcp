@@ -84,7 +84,7 @@ const COMMON_SCRIPT = `
 
   function followRedirect(data) {
     if (data && data.redirect && typeof data.url === 'string') {
-      say('Redirecting back to Claude…', false);
+      say('Redirecting back to your app…', false);
       setTimeout(() => {
         location.href = data.url;
       }, 500);
@@ -95,7 +95,7 @@ const COMMON_SCRIPT = `
 
   function problem(result, fallback) {
     if (result.data && result.data.error === 'invalid_signature') {
-      return 'This connection link has expired. Go back to Claude or ChatGPT and start the connection again.';
+      return 'This connection link has expired. Go back to your MCP client and start the connection again.';
     }
     return (result.data && (result.data.message || result.data.error_description)) || fallback;
   }
@@ -132,7 +132,7 @@ const SIGN_IN = {
       const result = await post('/sign-in/email', { email, password });
       disableButtons(false);
       if (followRedirect(result.data)) return;
-      if (result.ok) say('You are signed in, but there is no connection waiting. Start from Claude or ChatGPT.', true);
+      if (result.ok) say('You are signed in, but there is no connection waiting. Start the connection from your MCP client.', true);
       else say(problem(result, 'Sign in failed. Check your email and password.'), true);
     }
     $('submit').onclick = async () => {
@@ -198,7 +198,7 @@ const CONSENT = {
     <p><strong id="client">An application</strong> wants to connect to Stockroom notes
        for the company <strong id="company">…</strong>.</p>
     <p>After you approve, it will be sent back to <strong id="host">…</strong>.
-       Only continue if you just started this from Claude or ChatGPT.</p>
+       Only continue if you just started this from your MCP client.</p>
     <p>It will be able to:</p>
     <ul id="scopes"></ul>
     <button id="accept">Approve</button>
@@ -292,7 +292,7 @@ const BILLING_SUCCESS = {
     <h1>Checkout complete</h1>
     <p>Stripe has sent the payment to Stockroom. The company's plan updates as soon as
        Stripe's signed webhook is processed; it does not change until Stripe confirms it.</p>
-    <p>You can close this tab and return to Claude or ChatGPT.</p>
+    <p>You can close this tab and return to your MCP client.</p>
     <div id="message" role="status"></div>`,
   script: "",
 };
@@ -302,7 +302,7 @@ const BILLING_CANCEL = {
   body: `
     <h1>Checkout cancelled</h1>
     <p>Nothing was charged and the company's plan did not change.</p>
-    <p>You can close this tab and return to Claude or ChatGPT when you are ready.</p>
+    <p>You can close this tab and return to your MCP client when you are ready.</p>
     <div id="message" role="status"></div>`,
   script: "",
 };

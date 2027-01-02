@@ -48,6 +48,9 @@ export default defineConfig({
     // test runner and are listed in the package.json test script.
     include: [
       "test/auth-gate.test.ts",
+      "test/cimd.test.ts",
+      "test/real-auth.test.ts",
+      "test/security-headers.test.ts",
       "test/sign-out.test.ts",
       "test/**/*.worker.test.ts",
     ],

@@ -21,7 +21,6 @@ export interface AuthLike {
   $context: Promise<{ adapter: AdapterLike }>;
   api: {
     createOrganization(args: { body: { name: string; slug: string; userId: string } }): Promise<{ id: string } | null>;
-    listOrganizations(args: { headers: Headers }): Promise<{ id: string }[]>;
     // Used by the browser upgrade page to identify the signed-in caller from Better Auth's
     // session cookie. Optional because small test doubles do not implement it.
     getSession?(args: { headers: Headers }): Promise<{
