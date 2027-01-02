@@ -32,7 +32,7 @@ export function authConfigFromEnv(env: { BETTER_AUTH_URL?: string; BETTER_AUTH_S
   const secret = env.BETTER_AUTH_SECRET?.trim();
   if (!baseURL || !secret) {
     throw new Error(
-      "BETTER_AUTH_URL and BETTER_AUTH_SECRET must be set: in .dev.vars locally, or with `wrangler secret put` once deployed.",
+      "BETTER_AUTH_URL and BETTER_AUTH_SECRET must be set: BETTER_AUTH_URL in .dev.vars locally or wrangler.jsonc once deployed (it is not a secret), and BETTER_AUTH_SECRET in .dev.vars locally or with `wrangler secret put BETTER_AUTH_SECRET` once deployed.",
     );
   }
   const { hostname } = new URL(baseURL);
